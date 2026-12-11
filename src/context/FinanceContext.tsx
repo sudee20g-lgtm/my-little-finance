@@ -5,7 +5,7 @@ import { isArtifact, isPages, useCapability, type Db } from '../lib/runtime';
 import { addMonths, addMonthsToDate, monthKey, parseISO, todayISO, addDays } from '../lib/dates';
 import { buildDefaultCategories, DEFAULT_SETTINGS, FREQUENCIES } from '../lib/defaults';
 import { buildSampleData } from '../lib/seed';
-import { goalProgress } from '../lib/analytics';
+import { goalProgress, subscriptionAmountAt } from '../lib/analytics';
 import type {
   Category, MonthlyBudget, SavingsContribution, SavingsGoal, Snapshot, Subscription, TableName, Transaction, UserSettings,
 } from '../lib/types';
@@ -31,6 +31,7 @@ interface FinanceCtx {
   updateSubscription(id: string, patch: Partial<Subscription>): Promise<void>;
   deleteSubscription(id: string): Promise<void>;
   markSubscriptionPaid(id: string): Promise<void>;
+  changeSubscriptionPrice(id: string, amount: number, from: string): Promise<void>;
   saveSettings(patch: Partial<UserSettings>): Promise<void>;
   loadSampleData(): Promise<void>;
   wipeAll(): Promise<void>;
@@ -105,7 +106,7 @@ function pendingSubscriptionPayments(s: Snapshot) {
       if (!sub.active || (sub.paid_until && due <= sub.paid_until)) continue;
       if (s.transactions.some((t) => t.subscription_id === sub.id && t.date === due)) continue;
       rows.push({
-        id: newId(), type: 'expense', title: sub.name, amount: sub.amount, category_id: sub.category_id,
+        id: newId(), type: 'expense', title: sub.name, amount: subscriptionAmountAt(sub, due), category_id: sub.category_id,
         date: due, payment_method: sub.payment_method, card_id: sub.card_id ?? null, spending_type: 'essential',
         description: `${FREQUENCIES[sub.frequency].label} abonelik ödemesi`, note: null, is_recurring: false,
         recurring_last_month: null, recurrence_source_id: null, occurrence_month: null, subscription_id: sub.id,
@@ -378,6 +379,26 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
         await b.remove('subscriptions', [id]);
         removeLocal('subscriptions', [id]);
       }, 'Abonelik silindi'),
+
+      changeSubscriptionPrice: (id, amount, from) => run(async (b) => {
+        const cur = dataRef.current!;
+        const sub = cur.subscriptions.find((x) => x.id === id)!;
+        const prev = subscriptionAmountAt(sub, from);
+        const changes = [...(sub.price_changes ?? []).filter((c) => c.from !== from), { from, amount, prev }]
+          .sort((a, b) => a.from.localeCompare(b.from));
+        const updated: Subscription = { ...sub, price_changes: changes };
+        // Gösterilen fiyat: en son zam
+        updated.amount = changes[changes.length - 1].amount;
+        await b.update('subscriptions', id, { price_changes: changes, amount: updated.amount });
+        // O tarihten sonra zaten eklenmiş ödemeleri yeni fiyata çek; öncekiler eski fiyatta kalır
+        const fixes = cur.transactions.filter((t) => t.subscription_id === id && t.amount !== subscriptionAmountAt(updated, t.date));
+        for (const t of fixes) await b.update('transactions', t.id, { amount: subscriptionAmountAt(updated, t.date) });
+        set((s) => ({
+          ...s,
+          subscriptions: s.subscriptions.map((x) => (x.id === id ? { ...x, price_changes: changes, amount: updated.amount } : x)),
+          transactions: s.transactions.map((t) => (fixes.some((f) => f.id === t.id) ? { ...t, amount: subscriptionAmountAt(updated, t.date) } : t)),
+        }));
+      }, 'Yeni fiyat kaydedildi'),
 
       markSubscriptionPaid: (id) => run(async (b) => {
         const sub = dataRef.current!.subscriptions.find((x) => x.id === id)!;

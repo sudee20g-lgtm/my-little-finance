@@ -88,6 +88,14 @@ export interface Subscription {
   card_id?: string | null;
   /** Bu tarihe kadarki ödemeler giderlere otomatik eklendi */
   paid_until?: string | null;
+  /** Zamlar / fiyat değişiklikleri: from tarihinden itibaren amount geçerli; prev önceki fiyat */
+  price_changes?: PriceChange[] | null;
+}
+
+export interface PriceChange {
+  from: string;
+  amount: number;
+  prev: number;
 }
 
 export interface NotificationPrefs {

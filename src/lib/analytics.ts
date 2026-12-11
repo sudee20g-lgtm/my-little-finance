@@ -1,7 +1,7 @@
 import { addMonths, daysInPeriod, periodOf, periodRange, todayISO } from './dates';
 import { FREQUENCIES } from './defaults';
 import { sum } from './money';
-import type { Category, SavingsGoal, Snapshot, SpendingType, Transaction } from './types';
+import type { Category, SavingsGoal, Snapshot, SpendingType, Subscription, Transaction } from './types';
 
 /**
  * Birikim tanımı (çift sayımı önler):
@@ -9,6 +9,15 @@ import type { Category, SavingsGoal, Snapshot, SpendingType, Transaction } from 
  *                    + "Birikim / yatırım" türünde girilmiş ama bir hedefe bağlanmamış giderler
  * Bir gider bir hedefe bağlandığında, tutar yalnızca hedef hareketi olarak sayılır.
  */
+/** Aboneliğin belirli bir tarihteki fiyatı (zamlar dikkate alınır). */
+export function subscriptionAmountAt(sub: Subscription, date: string) {
+  const changes = [...(sub.price_changes ?? [])].sort((a, b) => a.from.localeCompare(b.from));
+  if (!changes.length) return sub.amount;
+  let price = changes[0].prev;
+  for (const c of changes) if (c.from <= date) price = c.amount;
+  return price;
+}
+
 export function savingsMovements(s: Snapshot) {
   const linked = new Set(s.savings_contributions.map((c) => c.transaction_id).filter(Boolean));
   const fromGoals = s.savings_contributions.map((c) => ({ date: c.date, amount: c.amount }));
@@ -102,7 +111,7 @@ export function change(cur: number, prev: number) {
 }
 
 export function monthlySubscriptionTotal(s: Snapshot) {
-  return sum(s.subscriptions.filter((x) => x.active).map((x) => FREQUENCIES[x.frequency].perMonth(x.amount)));
+  return sum(s.subscriptions.filter((x) => x.active).map((x) => FREQUENCIES[x.frequency].perMonth(subscriptionAmountAt(x, x.next_payment_date))));
 }
 
 export function yearlyTotals(s: Snapshot) {
