@@ -3,7 +3,7 @@ import { applyDelete, BackendError, LocalBackend, newId, supabase, SupabaseBacke
 import { ArtifactBackend } from '../lib/artifactBackend';
 import { isArtifact, isPages, useCapability, type Db } from '../lib/runtime';
 import { addMonths, addMonthsToDate, monthKey, parseISO, todayISO, addDays } from '../lib/dates';
-import { buildDefaultCategories, DEFAULT_SETTINGS, FREQUENCIES } from '../lib/defaults';
+import { buildDefaultCategories, DEFAULT_SETTINGS, FREQUENCIES, refreshCategoryColors } from '../lib/defaults';
 import { buildSampleData } from '../lib/seed';
 import { goalProgress, subscriptionAmountAt } from '../lib/analytics';
 import type {
@@ -175,6 +175,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
           };
         }
         snap = await syncSubscriptions(backend, snap);
+        snap = { ...snap, categories: refreshCategoryColors(snap.categories) };
         if (!cancelled) setData(snap);
       } catch (e) {
         if (!cancelled) setError((e as Error).message);

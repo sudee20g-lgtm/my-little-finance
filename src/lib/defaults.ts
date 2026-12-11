@@ -1,33 +1,67 @@
 import type { Category, NotificationPrefs, PaymentMethod, SpendingType, TxType, UserSettings, Frequency } from './types';
 
 export const DEFAULT_EXPENSE_CATEGORIES: Array<[string, string, string]> = [
-  ['Giyim & Alışveriş', 'Shirt', '#800F35'],
-  ['Kozmetik & Bakım', 'Sparkles', '#C2577A'],
-  ['Yeme & İçme', 'UtensilsCrossed', '#E9B68D'],
-  ['Kahve', 'Coffee', '#9C6B53'],
-  ['Market', 'ShoppingCart', '#91A995'],
-  ['Ulaşım', 'Bus', '#6F8FAF'],
-  ['Sağlık', 'HeartPulse', '#D9798F'],
-  ['Eğitim', 'GraduationCap', '#7C6AA6'],
-  ['Teknoloji', 'Laptop', '#5B102A'],
-  ['Eğlence', 'Clapperboard', '#E48FA8'],
-  ['Abonelikler', 'Repeat', '#A3476A'],
-  ['Ev & Yaşam', 'House', '#B79B7E'],
-  ['Hediyeler', 'Gift', '#D46A8A'],
-  ['Kişisel Bakım', 'Flower2', '#C99BB0'],
-  ['Diğer', 'CircleEllipsis', '#96868C'],
+  ['Giyim & Alışveriş', 'Shirt', '#E0457B'],
+  ['Kozmetik & Bakım', 'Sparkles', '#C25BD6'],
+  ['Yeme & İçme', 'UtensilsCrossed', '#F07F45'],
+  ['Kahve', 'Coffee', '#B9774E'],
+  ['Market', 'ShoppingCart', '#3FAE72'],
+  ['Ulaşım', 'Bus', '#3D8FE0'],
+  ['Sağlık', 'HeartPulse', '#E8505F'],
+  ['Eğitim', 'GraduationCap', '#7E63E6'],
+  ['Teknoloji', 'Laptop', '#21A6B8'],
+  ['Eğlence', 'Clapperboard', '#EDA82F'],
+  ['Abonelikler', 'Repeat', '#D9408D'],
+  ['Ev & Yaşam', 'House', '#C99A3E'],
+  ['Hediyeler', 'Gift', '#F0679A'],
+  ['Kişisel Bakım', 'Flower2', '#A863C9'],
+  ['Diğer', 'CircleEllipsis', '#9A8A92'],
 ];
 
 export const DEFAULT_INCOME_CATEGORIES: Array<[string, string, string]> = [
-  ['Maaş', 'Wallet', '#800F35'],
-  ['Prim', 'Award', '#A3476A'],
-  ['Ek İş', 'Briefcase', '#91A995'],
-  ['Freelance', 'PenTool', '#C2577A'],
-  ['Hediye', 'Gift', '#E9B68D'],
-  ['Aile Desteği', 'Users', '#D9798F'],
-  ['Yatırım Getirisi', 'TrendingUp', '#5B102A'],
-  ['Diğer', 'CircleEllipsis', '#96868C'],
+  ['Maaş', 'Wallet', '#3FAE72'],
+  ['Prim', 'Award', '#EDA82F'],
+  ['Ek İş', 'Briefcase', '#3D8FE0'],
+  ['Freelance', 'PenTool', '#7E63E6'],
+  ['Hediye', 'Gift', '#F0679A'],
+  ['Aile Desteği', 'Users', '#E8505F'],
+  ['Yatırım Getirisi', 'TrendingUp', '#21A6B8'],
+  ['Diğer', 'CircleEllipsis', '#9A8A92'],
 ];
+
+/** Eski soluk varsayılan renkler → yeni canlı renkler (kullanıcı rengini değiştirmediyse). */
+const LEGACY_COLORS: Record<string, string> = {
+  'expense|Giyim & Alışveriş|#800F35': '#E0457B',
+  'expense|Kozmetik & Bakım|#C2577A': '#C25BD6',
+  'expense|Yeme & İçme|#E9B68D': '#F07F45',
+  'expense|Kahve|#9C6B53': '#B9774E',
+  'expense|Market|#91A995': '#3FAE72',
+  'expense|Ulaşım|#6F8FAF': '#3D8FE0',
+  'expense|Sağlık|#D9798F': '#E8505F',
+  'expense|Eğitim|#7C6AA6': '#7E63E6',
+  'expense|Teknoloji|#5B102A': '#21A6B8',
+  'expense|Eğlence|#E48FA8': '#EDA82F',
+  'expense|Abonelikler|#A3476A': '#D9408D',
+  'expense|Ev & Yaşam|#B79B7E': '#C99A3E',
+  'expense|Hediyeler|#D46A8A': '#F0679A',
+  'expense|Kişisel Bakım|#C99BB0': '#A863C9',
+  'expense|Diğer|#96868C': '#9A8A92',
+  'income|Maaş|#800F35': '#3FAE72',
+  'income|Prim|#A3476A': '#EDA82F',
+  'income|Ek İş|#91A995': '#3D8FE0',
+  'income|Freelance|#C2577A': '#7E63E6',
+  'income|Hediye|#E9B68D': '#F0679A',
+  'income|Aile Desteği|#D9798F': '#E8505F',
+  'income|Yatırım Getirisi|#5B102A': '#21A6B8',
+  'income|Diğer|#96868C': '#9A8A92',
+};
+
+export function refreshCategoryColors(cats: Category[]): Category[] {
+  return cats.map((c) => {
+    const nc = LEGACY_COLORS[`${c.kind}|${c.name}|${c.color.toUpperCase()}`];
+    return nc ? { ...c, color: nc } : c;
+  });
+}
 
 export function buildDefaultCategories(newId: () => string): Category[] {
   const make = (kind: TxType) => ([name, icon, color]: [string, string, string], i: number): Category => ({
@@ -99,7 +133,7 @@ export const MOTIVATION = [
   'Harcamaların seni tanımlamaz. Önemli olan paranı nasıl yönettiğindir.',
 ];
 
-export const PALETTE = ['#800F35', '#5B102A', '#A3476A', '#C2577A', '#D46A8A', '#E48FA8', '#C99BB0', '#E9B68D', '#B79B7E', '#9C6B53', '#91A995', '#6F8FAF', '#7C6AA6', '#96868C'];
+export const PALETTE = ['#800F35', '#E0457B', '#F0679A', '#D9408D', '#C25BD6', '#7E63E6', '#3D8FE0', '#21A6B8', '#3FAE72', '#EDA82F', '#F07F45', '#E8505F', '#B9774E', '#9A8A92'];
 
 export const ICON_CHOICES = [
   'Shirt', 'Sparkles', 'UtensilsCrossed', 'Coffee', 'ShoppingCart', 'ShoppingBag', 'Bus', 'Car', 'Fuel', 'Plane',

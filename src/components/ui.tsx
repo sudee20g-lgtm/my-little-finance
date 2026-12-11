@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CATEGORY_ICONS } from './icons';
 import { ArrowDownRight, ArrowUpRight, CircleEllipsis, Heart, Loader2, Sparkle, X } from 'lucide-react';
@@ -19,7 +19,7 @@ export function CategoryBadge({ category, size = 'md' }: { category: Category | 
   const i = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4', lg: 'h-5 w-5' }[size];
   const color = category?.color ?? '#96868C';
   return (
-    <span className={cx('cat-ico inline-flex shrink-0 items-center justify-center', s)} style={{ background: color + '24', color }}>
+    <span className={cx('cat-ico inline-flex shrink-0 items-center justify-center', s)} style={{ ['--cat' as string]: color }}>
       <CategoryIcon name={category?.icon ?? 'CircleEllipsis'} className={i} />
     </span>
   );
@@ -114,21 +114,58 @@ export function Field({ label, children, hint, error, className }: { label: stri
   );
 }
 
+/**
+ * Yazarken binlik ayırıcıyı ekler: "11211" → "11.211", "1250,5" → "1.250,5".
+ * Nokta binlik ayırıcıdır; ondalık için virgül (ya da sona yazılan tek nokta) kullanılır.
+ */
+function formatMoneyTyping(raw: string, caret: number) {
+  // İmleçten önceki anlamlı karakter sayısı (rakam ve virgül)
+  let before = raw.slice(0, caret);
+  let s = raw.replace(/[^\d.,]/g, '');
+  if (!s.includes(',')) {
+    // Sona yazılan tek nokta ya da 1–2 haneli kuruş ("12.5") ondalık sayılır
+    const m = s.match(/^([\d.]*\d)\.(\d{0,2})$/);
+    if (m && !/^\d{1,3}(\.\d{3})+$/.test(s)) { s = m[1] + ',' + m[2]; before = before.replace(/\.(?=[^.]*$)/, ','); }
+  }
+  const comma = s.indexOf(',');
+  let whole = (comma >= 0 ? s.slice(0, comma) : s).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const frac = comma >= 0 ? s.slice(comma + 1).replace(/\D/g, '').slice(0, 2) : null;
+  if (whole === '' && frac !== null) whole = '0';
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const text = grouped + (frac !== null ? ',' + frac : '');
+  // İmleci aynı rakamın arkasına koy
+  const want = before.replace(/[^\d,]/g, '').replace(/^0+(?=\d)/, '').length;
+  let pos = 0, seen = 0;
+  while (pos < text.length && seen < want) { if (text[pos] !== '.') seen++; pos++; }
+  return { text, caret: pos };
+}
+
 /** Kuruş tabanlı tutar alanı. Kullanıcı "1.250,50" gibi yazabilir. */
 export function MoneyInput({ value, onChange, currency = 'TRY', autoFocus, placeholder = '0,00', id }: {
   value: number | null; onChange(v: number | null): void; currency?: Currency; autoFocus?: boolean; placeholder?: string; id?: string;
 }) {
   const [text, setText] = useState(value != null ? kurusToInput(value) : '');
   const last = useRef(value);
+  const ref = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caretRef.current != null && ref.current && document.activeElement === ref.current) ref.current.setSelectionRange(caretRef.current, caretRef.current);
+    caretRef.current = null;
+  }, [text]);
   useEffect(() => {
     if (value !== last.current) { setText(value != null ? kurusToInput(value) : ''); last.current = value; }
   }, [value]);
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">{currencySymbol(currency)}</span>
-      <input id={id} className="input pl-8 font-semibold tabular-nums" inputMode="decimal" autoFocus={autoFocus} placeholder={placeholder}
+      <input ref={ref} id={id} className="input pl-8 font-semibold tabular-nums" inputMode="decimal" autoFocus={autoFocus} placeholder={placeholder}
         value={text}
-        onChange={(e) => { const t = e.target.value.replace(/[^\d.,]/g, ''); setText(t); const v = parseMoney(t); last.current = v; onChange(v); }}
+        onChange={(e) => {
+          const el = e.target;
+          const { text: t, caret } = formatMoneyTyping(el.value, el.selectionStart ?? el.value.length);
+          setText(t); caretRef.current = caret;
+          const v = parseMoney(t); last.current = v; onChange(v);
+        }}
         onBlur={() => { if (value != null) setText(kurusToInput(value)); }} />
     </div>
   );

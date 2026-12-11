@@ -132,7 +132,7 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
                 <button type="button" key={c.id} onClick={() => setCategoryId(c.id)}
                   className={cx('flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center text-xs font-semibold leading-snug transition',
                     categoryId === c.id ? 'border-burgundy bg-blush text-burgundy ring-2 ring-burgundy/15' : 'border-line bg-surface text-ink hover:border-burgundy/30 hover:bg-cream')}>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl cat-ico" style={{ background: c.color + '2b', color: c.color }}>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl cat-ico" style={{ ['--cat' as string]: c.color }}>
                     <CategoryIcon name={c.icon} />
                   </span>
                   {c.name}
