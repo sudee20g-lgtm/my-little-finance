@@ -48,7 +48,7 @@ export function MonthlyReportDoc({ stats, prev, currency, categories }: { stats:
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 24 }}>
           {[
             ['Toplam gelir', m(stats.income), '#800F35'],
-            ['Toplam gider', m(stats.expense), '#C2577A'],
+            ['Toplam gider', m(stats.expense), '#E53E58'],
             ['Net fark', m(stats.net), '#5B102A'],
             ['Birikime aktarılan', m(stats.savings), '#6E8C73'],
           ].map(([l, v, c]) => (
@@ -199,7 +199,7 @@ export function TransactionsDoc({ txs, currency, categories, subtitle }: { txs: 
                   <td style={{ padding: '7px 8px' }}>{formatDate(t.date)}</td>
                   <td style={{ padding: '7px 8px', fontWeight: 600 }}>{t.title}</td>
                   <td style={{ padding: '7px 8px' }}>{catName(t.category_id)}</td>
-                  <td style={{ padding: '7px 8px', color: t.type === 'income' ? '#5d7a62' : '#800F35' }}>{t.type === 'income' ? 'Gelir' : 'Gider'}</td>
+                  <td style={{ padding: '7px 8px', color: t.type === 'income' ? '#2E8F58' : '#D7334D' }}>{t.type === 'income' ? 'Gelir' : 'Gider'}</td>
                   <td style={{ padding: '7px 8px', textAlign: 'right', fontWeight: 600 }}>{t.type === 'income' ? '+' : '−'}{m(t.amount)}</td>
                 </tr>
               ))}

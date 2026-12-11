@@ -39,7 +39,7 @@ export default function Income() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <div className="flex items-start justify-between">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blush text-burgundy"><Wallet className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-income/15 text-income"><Wallet className="h-5 w-5" /></span>
             <ChangePill ratio={change(total, prevTotal)} />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Bu dönemki toplam gelir</p>

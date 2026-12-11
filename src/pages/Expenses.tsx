@@ -46,7 +46,7 @@ export default function Expenses() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <div className="flex items-start justify-between">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blush text-burgundy"><Receipt className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-expense/15 text-expense"><Receipt className="h-5 w-5" /></span>
             <ChangePill ratio={change(stats.expense, prev.expense)} invert />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Bu dönemki toplam gider</p>

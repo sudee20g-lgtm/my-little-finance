@@ -60,7 +60,7 @@ export default function CalendarPage() {
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-burgundy" />Gider</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sage" />Gelir</span>
             <span className="flex items-center gap-1.5"><NotebookPen className="h-3 w-3" />Günlük notu</span>
-            <span className="ml-auto">Bu ay: <span className="font-semibold text-sage">+{money(monthTotals.income, { compact: true })}</span> · <span className="font-semibold text-burgundy">−{money(monthTotals.expense, { compact: true })}</span></span>
+            <span className="ml-auto">Bu ay: <span className="font-semibold text-income">+{money(monthTotals.income, { compact: true })}</span> · <span className="font-semibold text-expense">−{money(monthTotals.expense, { compact: true })}</span></span>
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {WEEKDAYS_SHORT.map((w) => <div key={w} className="pb-1 text-center text-[11px] font-semibold uppercase text-muted">{w}</div>)}
@@ -79,8 +79,8 @@ export default function CalendarPage() {
                   </span>
                   {v && (
                     <div className="mt-auto w-full space-y-0.5 text-[10px] font-semibold leading-tight tabular-nums sm:text-[11px]">
-                      {v.expense > 0 && <p className="truncate text-burgundy">−{money(v.expense, { compact: true })}</p>}
-                      {v.income > 0 && <p className="truncate text-[#5d7a62]">+{money(v.income, { compact: true })}</p>}
+                      {v.expense > 0 && <p className="truncate text-expense">−{money(v.expense, { compact: true })}</p>}
+                      {v.income > 0 && <p className="truncate text-income">+{money(v.income, { compact: true })}</p>}
                     </div>
                   )}
                   {v?.notes ? <NotebookPen className="absolute right-1.5 top-1.5 h-3 w-3 text-burgundy/60" /> : null}
@@ -96,7 +96,7 @@ export default function CalendarPage() {
           {byDay.get(selected) && (
             <div className="mb-4 grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-blush px-3 py-2"><p className="text-[11px] text-muted">Gider</p><p className="font-semibold tabular-nums text-burgundy">{money(byDay.get(selected)!.expense)}</p></div>
-              <div className="rounded-xl bg-sage/15 px-3 py-2"><p className="text-[11px] text-muted">Gelir</p><p className="font-semibold tabular-nums text-[#5d7a62]">{money(byDay.get(selected)!.income)}</p></div>
+              <div className="rounded-xl bg-income/10 px-3 py-2"><p className="text-[11px] text-muted">Gelir</p><p className="font-semibold tabular-nums text-income">{money(byDay.get(selected)!.income)}</p></div>
             </div>
           )}
           <TransactionList items={dayItems} empty={

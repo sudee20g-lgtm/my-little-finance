@@ -30,10 +30,10 @@ export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transactio
         )}
       </div>
       <div className="text-right">
-        <p className={cx('whitespace-nowrap text-sm font-bold tabular-nums', t.type === 'income' ? 'text-[#5d7a62]' : 'text-ink')}>
+        <p className={cx('whitespace-nowrap text-sm font-bold tabular-nums', t.type === 'income' ? 'text-income' : 'text-expense')}>
           {t.type === 'income' ? '+' : '−'}{money(t.amount)}
         </p>
-        <p className={cx('text-[11px] font-medium', t.type === 'income' ? 'text-sage' : 'text-burgundy/70')}>{t.type === 'income' ? 'Gelir' : 'Gider'}</p>
+        <p className={cx('text-[11px] font-medium', t.type === 'income' ? 'text-income/80' : 'text-expense/80')}>{t.type === 'income' ? 'Gelir' : 'Gider'}</p>
       </div>
       {(onEdit || onDelete) && (
         <div className="flex shrink-0 gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">

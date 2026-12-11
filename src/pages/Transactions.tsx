@@ -152,8 +152,8 @@ export default function Transactions() {
 
       <div className="mb-4 flex flex-wrap gap-2 text-xs">
         <span className="chip bg-surface text-muted ring-1 ring-line">{filtered.length} işlem</span>
-        <span className="chip bg-sage/15 text-[#5d7a62]">Gelir {money(income)}</span>
-        <span className="chip bg-blush text-burgundy">Gider {money(expense)}</span>
+        <span className="chip bg-income/10 text-income">Gelir {money(income)}</span>
+        <span className="chip bg-expense/10 text-expense">Gider {money(expense)}</span>
         <span className="chip bg-surface text-ink ring-1 ring-line">Net {money(income - expense)}</span>
       </div>
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, ChevronLeft, ChevronRight, Heart, PiggyBank, Receipt, Sparkle, Target, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowRight, BarChart3, Star, ChevronLeft, ChevronRight, Heart, PiggyBank, Receipt, Sparkle, Target, TrendingUp, Wallet } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { change, currentKey, goalProgress, monthStats, totalSavingsUntil, trackedMonths, yearlyTotals, monthlySubscriptionTotal } from '../lib/analytics';
 import { addMonths, formatDateLong, monthLabel, monthShortLabel, periodRange, todayISO, MONTHS, MONTHS_SHORT, splitKey } from '../lib/dates';
@@ -15,15 +15,16 @@ function StatCard({ title, value, ratio, invert, icon: Icon, spark, color, hint 
   title: string; value: string; ratio: number | null; invert?: boolean; icon: typeof Wallet; spark: number[]; color: string; hint: string;
 }) {
   return (
-    <div className="card card-hover relative overflow-hidden p-5">
-      <div className="flex items-start justify-between">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: color + '1a', color }}>
+    <div className="card card-hover relative overflow-hidden p-5" style={{ background: `linear-gradient(150deg, ${color}1c, rgb(var(--surface)) 55%)`, borderColor: color + '33' }}>
+      <Heart className="absolute -right-3 -top-3 h-16 w-16 rotate-12 opacity-[.07]" style={{ color }} fill="currentColor" />
+      <div className="relative flex items-start justify-between">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm" style={{ background: color }}>
           <Icon className="h-5 w-5" strokeWidth={1.8} />
         </span>
         <ChangePill ratio={ratio} invert={invert} />
       </div>
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{title}</p>
-      <p className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}</p>
+      <p className="mt-1 font-display text-2xl font-bold tabular-nums" style={{ color }}>{value}</p>
       <p className="mt-0.5 text-[11px] text-muted">{hint}</p>
       <div className="-mx-1 mt-2"><Sparkline values={spark} color={color} /></div>
     </div>
@@ -75,13 +76,15 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Karşılama */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-blush via-cream to-surface p-6 sm:p-8">
-        <Sparkle className="absolute right-8 top-6 h-5 w-5 text-burgundy/20" fill="currentColor" />
-        <Sparkle className="absolute right-24 top-16 h-3 w-3 text-burgundy/25" fill="currentColor" />
-        <Heart className="absolute bottom-6 right-12 h-8 w-8 text-soft" fill="currentColor" />
+      <section className="relative overflow-hidden rounded-3xl border border-[#F3C6D6] bg-gradient-to-br from-[#FFE3EE] via-[#F6E8FF] to-[#FFF1E2] p-6 shadow-soft sm:p-8 [[data-theme=dark]_&]:from-[#4a2236] [[data-theme=dark]_&]:via-[#3a2a4a] [[data-theme=dark]_&]:to-[#43302a] [[data-theme=dark]_&]:border-line">
+        <Sparkle className="absolute right-8 top-6 h-6 w-6 animate-drift text-[#D6336C]/40" fill="currentColor" />
+        <Sparkle className="absolute right-28 top-16 h-3.5 w-3.5 animate-drift text-[#A98BE0]/60 [animation-delay:1.2s]" fill="currentColor" />
+        <Heart className="absolute bottom-6 right-12 h-10 w-10 animate-heartbeat text-[#F7A8C4]" fill="currentColor" />
+        <Heart className="absolute bottom-16 right-32 h-5 w-5 animate-drift text-[#C9B2F5] [animation-delay:.6s]" fill="currentColor" />
+        <Star className="absolute right-48 top-8 hidden h-4 w-4 animate-drift text-[#F2B544]/70 [animation-delay:2s] sm:block" fill="currentColor" />
         <p className="text-sm font-medium text-muted">{formatDateLong(todayISO())}</p>
-        <h1 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">
-          Merhaba{name ? `, ${name}` : ''}! Bugün paranı nasıl yönetiyoruz? <span className="text-burgundy">♡</span>
+        <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
+          <span className="text-gradient">Merhaba{name ? `, ${name}` : ''}!</span> <span className="text-ink">Bugün paranı nasıl yönetiyoruz?</span> <span className="text-[#D6336C]">♡</span>
         </h1>
         <p className="mt-2 max-w-xl text-sm text-ink/70 sm:text-base">{message}</p>
       </section>
@@ -97,7 +100,7 @@ export default function Dashboard() {
           <div className="scrollbar-thin flex max-w-[70vw] gap-1 overflow-x-auto">
             {tracked.map((k) => (
               <button key={k} onClick={() => setPicked(k)}
-                className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition', k === key ? 'bg-burgundy text-white shadow-sm' : 'text-muted hover:bg-blush hover:text-burgundy')}>
+                className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition', k === key ? 'bg-gradient-to-r from-burgundy to-[#D6336C] text-white shadow-sm' : 'text-muted hover:bg-blush hover:text-burgundy')}>
                 {tracked.length > 6 ? monthShortLabel(k) : MONTHS[splitKey(k).m0]}
               </button>
             ))}
@@ -111,9 +114,9 @@ export default function Dashboard() {
         <StatCard title="Toplam Gelir" value={money(cur.income)} ratio={change(cur.income, prev.income)} icon={Wallet}
           spark={months6.map((m) => m.income)} color={CHART.income} hint={`${thisLabel} · önceki aya göre`} />
         <StatCard title="Toplam Gider" value={money(cur.expense)} ratio={change(cur.expense, prev.expense)} invert icon={Receipt}
-          spark={months6.map((m) => m.expense)} color="#C2577A" hint={`${thisLabel} · önceki aya göre`} />
+          spark={months6.map((m) => m.expense)} color={CHART.expense} hint={`${thisLabel} · önceki aya göre`} />
         <StatCard title="Kalan Bakiye" value={money(cur.net)} ratio={change(cur.net, prev.net)} icon={TrendingUp}
-          spark={months6.map((m) => m.net)} color="#B97A4E" hint="gelir − gider" />
+          spark={months6.map((m) => m.net)} color="#F08C3A" hint="gelir − gider" />
         <StatCard title="Toplam Birikim" value={money(isNow ? totalSavings : totalSavingsAt)} ratio={change(isNow ? totalSavings : totalSavingsAt, savingsPrev)} icon={PiggyBank}
           spark={savingsSpark} color={CHART.savings} hint={`${thisLabel} ${money(cur.savings, { sign: true })}`} />
       </div>
@@ -133,7 +136,7 @@ export default function Dashboard() {
           {budget ? (
             <div className="space-y-4">
               {[
-                { label: 'Harcama', value: cur.expense, plan: budget.planned_expense, color: '#C2577A' },
+                { label: 'Harcama', value: cur.expense, plan: budget.planned_expense, color: CHART.expense },
                 { label: 'Birikim', value: cur.savings, plan: budget.savings_target, color: CHART.savings },
                 { label: 'Gelir', value: cur.income, plan: budget.income_plan, color: CHART.income },
               ].map((r) => (
@@ -254,7 +257,7 @@ function PeriodAnalysis({ stats }: { stats: ReturnType<typeof monthStats>[] }) {
             {topCats.map((c) => (
               <div key={c.name}>
                 <div className="mb-1 flex justify-between text-sm"><span className="font-medium">{c.name}</span><span className="tabular-nums text-muted">{money(c.amount)} · %{expense ? Math.round((c.amount / expense) * 100) : 0}</span></div>
-                <Progress ratio={expense ? c.amount / expense : 0} color={CHART.income} />
+                <Progress ratio={expense ? c.amount / expense : 0} color={CHART.expense} />
               </div>
             ))}
           </div>

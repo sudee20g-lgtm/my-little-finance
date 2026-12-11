@@ -67,7 +67,7 @@ export default function Budget() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { l: 'Aylık gelir', plan: budget.income_plan, actual: stats.income, c: '#800F35', txt: 'gerçekleşen' },
-              { l: 'Planlanan gider', plan: budget.planned_expense, actual: stats.expense, c: '#C2577A', txt: 'harcanan' },
+              { l: 'Planlanan gider', plan: budget.planned_expense, actual: stats.expense, c: '#E53E58', txt: 'harcanan' },
               { l: 'Birikim hedefi', plan: budget.savings_target, actual: stats.savings, c: '#91A995', txt: 'biriken' },
               { l: 'Serbest bütçe', plan: budget.income_plan - budget.planned_expense - budget.savings_target, actual: null, c: '#E9B68D', txt: '' },
             ].map((x) => (
