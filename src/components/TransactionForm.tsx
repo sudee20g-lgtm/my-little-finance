@@ -6,6 +6,7 @@ import { todayISO } from '../lib/dates';
 import type { PaymentMethod, SpendingType, Transaction, TxType } from '../lib/types';
 import { CategoryIcon, cx, Field, Modal, MoneyInput, Toggle } from './ui';
 import { CategoryFormModal } from './CategoryForm';
+import { DateInput, Select } from './pickers';
 
 interface Props {
   open: boolean;
@@ -129,9 +130,9 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {categories.map((c) => (
                 <button type="button" key={c.id} onClick={() => setCategoryId(c.id)}
-                  className={cx('flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center text-[11px] font-medium leading-tight transition',
-                    categoryId === c.id ? 'border-burgundy bg-blush text-burgundy' : 'border-line text-ink hover:border-burgundy/30 hover:bg-cream')}>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: c.color + '1f', color: c.color }}>
+                  className={cx('flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center text-xs font-semibold leading-snug transition',
+                    categoryId === c.id ? 'border-burgundy bg-blush text-burgundy ring-2 ring-burgundy/15' : 'border-line bg-surface text-ink hover:border-burgundy/30 hover:bg-cream')}>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl cat-ico" style={{ background: c.color + '2b', color: c.color }}>
                     <CategoryIcon name={c.icon} />
                   </span>
                   {c.name}
@@ -142,19 +143,13 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
           </div>
 
           <Field label="Tarih" error={errors.date}>
-            <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateInput value={date} onChange={setDate} ariaLabel="Tarih" />
           </Field>
           <Field label="Ödeme yöntemi">
-            <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
-              {cards.length > 0 && (
-                <optgroup label="Kartlarım">
-                  {cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}
-                </optgroup>
-              )}
-              <optgroup label="Diğer yöntemler">
-                {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </optgroup>
-            </select>
+            <Select value={payment} onChange={setPayment} ariaLabel="Ödeme yöntemi" options={[
+              ...cards.map((c) => ({ value: `card:${c.id}`, label: c.name, group: 'Kartlarım', hint: c.kind === 'credit_card' ? 'Kredi kartı' : 'Banka kartı' })),
+              ...Object.entries(PAYMENT_METHODS).map(([k, v]) => ({ value: k, label: v, group: 'Diğer yöntemler' })),
+            ]} />
           </Field>
 
           {type === 'expense' && (
@@ -178,10 +173,8 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
           {type === 'expense' && spendingType === 'savings' && (
             <Field label="Birikim hedefine ekle (isteğe bağlı)" className="sm:col-span-2"
               hint="Bir hedef seçersen bu tutar hedefinin ilerlemesine eklenir; toplam birikimde bir kez sayılır.">
-              <select className="input" value={goalId} onChange={(e) => setGoalId(e.target.value)}>
-                <option value="">Hedefe bağlama</option>
-                {activeGoals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
+              <Select value={goalId} onChange={setGoalId} ariaLabel="Birikim hedefi"
+                options={[{ value: '', label: 'Hedefe bağlama' }, ...activeGoals.map((g) => ({ value: g.id, label: g.name }))]} />
             </Field>
           )}
 

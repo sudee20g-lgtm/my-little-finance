@@ -19,7 +19,7 @@ export function CategoryBadge({ category, size = 'md' }: { category: Category | 
   const i = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4', lg: 'h-5 w-5' }[size];
   const color = category?.color ?? '#96868C';
   return (
-    <span className={cx('inline-flex shrink-0 items-center justify-center', s)} style={{ background: color + '1f', color }}>
+    <span className={cx('cat-ico inline-flex shrink-0 items-center justify-center', s)} style={{ background: color + '24', color }}>
       <CategoryIcon name={category?.icon ?? 'CircleEllipsis'} className={i} />
     </span>
   );

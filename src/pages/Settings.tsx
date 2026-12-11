@@ -18,6 +18,7 @@ import { cardsOf } from '../lib/defaults';
 import type { PaymentCard } from '../lib/types';
 import { TransactionsDoc } from '../components/PdfDocuments';
 import { useToast } from '../components/Toast';
+import { Select } from '../components/pickers';
 
 function Section({ id, icon: Icon, title, subtitle, children }: { id?: string; icon: typeof User; title: string; subtitle?: string; children: React.ReactNode }) {
   return (
@@ -122,15 +123,13 @@ export default function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-sm font-medium">Para birimi</p><p className="text-xs text-muted">Varsayılan: Türk Lirası (₺). Tutarlar dönüştürülmez, yalnızca gösterim değişir.</p></div>
-              <select className="input w-36" value={s.currency} onChange={(e) => saveSettings({ currency: e.target.value as Currency }).catch(() => undefined)}>
-                <option value="TRY">₺ Türk Lirası</option><option value="EUR">€ Euro</option><option value="USD">$ ABD Doları</option><option value="GBP">£ Sterlin</option>
-              </select>
+              <Select className="w-40" value={s.currency} onChange={(v) => saveSettings({ currency: v as Currency }).catch(() => undefined)} ariaLabel="Para birimi"
+                options={[{ value: 'TRY', label: '₺ Türk Lirası' }, { value: 'EUR', label: '€ Euro' }, { value: 'USD', label: '$ ABD Doları' }, { value: 'GBP', label: '£ Sterlin' }]} />
             </div>
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-sm font-medium">Aylık başlangıç günü</p><p className="text-xs text-muted">Ör. maaşın ayın 15'inde yatıyorsa 15 seç; bütçe ve raporlar bu güne göre hesaplanır.</p></div>
-              <select className="input w-24" value={s.month_start_day} onChange={(e) => saveSettings({ month_start_day: Number(e.target.value) }).catch(() => undefined)}>
-                {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
-              </select>
+              <Select className="w-24" value={String(s.month_start_day)} onChange={(v) => saveSettings({ month_start_day: Number(v) }).catch(() => undefined)} ariaLabel="Aylık başlangıç günü"
+                options={Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} />
             </div>
           </div>
         </Section>
@@ -290,9 +289,8 @@ function CardsSection() {
       }}>
         <Field label="Kart adı" className="min-w-40 flex-1"><input className="input" value={name} maxLength={40} placeholder="ör. Garanti Bonus" onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Türü">
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as PaymentCard['kind'])}>
-            <option value="credit_card">Kredi kartı</option><option value="debit_card">Banka kartı</option>
-          </select>
+          <Select className="w-40" value={kind} onChange={(v) => setKind(v as PaymentCard['kind'])} ariaLabel="Kart türü"
+            options={[{ value: 'credit_card', label: 'Kredi kartı' }, { value: 'debit_card', label: 'Banka kartı' }]} />
         </Field>
         <button className="btn-primary" disabled={busy || !name.trim()}><Plus className="h-4 w-4" />Ekle</button>
       </form>

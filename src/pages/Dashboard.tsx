@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, Star, ChevronLeft, ChevronRight, Heart, PiggyBank, Receipt, Sparkle, Target, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowRight, BarChart3, Star, Heart, PiggyBank, Receipt, Sparkle, Target, TrendingUp, Wallet } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { change, currentKey, goalProgress, monthStats, totalSavingsUntil, trackedMonths, yearlyTotals, monthlySubscriptionTotal } from '../lib/analytics';
-import { addMonths, formatDateLong, monthLabel, monthShortLabel, periodRange, todayISO, MONTHS, MONTHS_SHORT, splitKey } from '../lib/dates';
+import { currentKey, goalProgress, monthStats, totalSavingsUntil, trackedMonths, yearlyTotals, monthlySubscriptionTotal } from '../lib/analytics';
+import { formatDateLong, monthLabel, monthShortLabel, periodRange, todayISO, MONTHS_SHORT, splitKey } from '../lib/dates';
 import { MOTIVATION } from '../lib/defaults';
 import { useMoney } from '../components/hooks';
-import { Card, ChangePill, EmptyState, Progress, Segmented, cx } from '../components/ui';
+import { Card, EmptyState, Progress, Segmented, cx } from '../components/ui';
 import { IncomeExpenseChart, Sparkline, CHART } from '../components/charts';
 import { TransactionList } from '../components/TransactionList';
 import { TransactionFormModal } from '../components/TransactionForm';
 
-function StatCard({ title, value, ratio, invert, icon: Icon, spark, color, hint }: {
-  title: string; value: string; ratio: number | null; invert?: boolean; icon: typeof Wallet; spark: number[]; color: string; hint: string;
+function StatCard({ title, value, badge, icon: Icon, spark, color, hint }: {
+  title: string; value: string; badge: string; icon: typeof Wallet; spark: number[]; color: string; hint: string;
 }) {
   return (
     <div className="card card-hover relative overflow-hidden p-5" style={{ background: `linear-gradient(160deg, ${color}0f, rgb(var(--surface)) 50%)` }}>
@@ -21,7 +21,7 @@ function StatCard({ title, value, ratio, invert, icon: Icon, spark, color, hint 
         <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: color + '1a', color }}>
           <Icon className="h-5 w-5" strokeWidth={1.8} />
         </span>
-        <ChangePill ratio={ratio} invert={invert} />
+        <span className="chip bg-blush text-muted">{badge}</span>
       </div>
       <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{title}</p>
       <p className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}</p>
@@ -37,25 +37,25 @@ export default function Dashboard() {
   const [view, setView] = useState<'monthly' | 'yearly'>('monthly');
   const [addOpen, setAddOpen] = useState(false);
 
-  const nowKey = currentKey(data);
+  const key = currentKey(data);
+  const isNow = true;
   const tracked = useMemo(() => trackedMonths(data), [data]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const key = picked && tracked.includes(picked) ? picked : nowKey;
-  const isNow = key === nowKey;
-  const thisLabel = isNow ? 'bu ay' : monthLabel(key);
   const cur = useMemo(() => monthStats(data, key), [data, key]);
-  const prev = useMemo(() => monthStats(data, addMonths(key, -1)), [data, key]);
   const trackedStats = useMemo(() => tracked.map((k) => monthStats(data, k)), [data, tracked]);
-  // Küçük grafikler: seçilen aya kadar girilen aylar
-  const months6 = trackedStats.filter((m) => m.key <= key).slice(-6);
-  const keyIdx = tracked.indexOf(key);
 
+  // Genel toplamlar: girilen tüm aylar
   const startDay = data.settings.month_start_day;
+  const totalIncome = trackedStats.reduce((a, m) => a + m.income, 0);
+  const totalExpense = trackedStats.reduce((a, m) => a + m.expense, 0);
   const totalSavings = totalSavingsUntil(data);
-  const prevEnd = periodRange(addMonths(key, -1), startDay).end;
-  const savingsPrev = totalSavingsUntil(data, prevEnd);
-  const totalSavingsAt = totalSavingsUntil(data, periodRange(key, startDay).end);
-  const savingsSpark = months6.map((m) => totalSavingsUntil(data, periodRange(m.key, startDay).end));
+  // Küçük grafikler: aydan aya biriken toplam
+  const running = (f: (m: (typeof trackedStats)[number]) => number) => {
+    let acc = 0;
+    return trackedStats.map((m) => (acc += f(m)));
+  };
+  const savingsSpark = trackedStats.map((m) => totalSavingsUntil(data, periodRange(m.key, startDay).end));
+  const totalsLabel = tracked.length > 1 ? `${monthLabel(tracked[0])} – ${monthLabel(tracked[tracked.length - 1])} · ${tracked.length} ay` : monthLabel(tracked[0]);
+  const thisMonth = (v: number) => `bu ay ${money(v, { sign: true })}`;
 
   const chartRows = useMemo(() => {
     if (view === 'yearly') return yearlyTotals(data).map((y) => ({ label: String(y.year), ...y }));
@@ -91,43 +91,28 @@ export default function Dashboard() {
         <p className="mt-2 max-w-xl text-sm text-ink/70 sm:text-base">{message}</p>
       </section>
 
-      {/* Ay seçimi: veri girdiğin aylar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold">{monthLabel(key)} özeti</h2>
-          <p className="text-xs text-muted">{isNow ? 'Devam eden ay' : 'Geçmiş bir ayı inceliyorsun'} · bir aya dokunarak o ayın tablosunu gör</p>
-        </div>
-        <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
-          <button className="icon-btn h-8 w-8" disabled={keyIdx <= 0} onClick={() => setPicked(tracked[keyIdx - 1])} aria-label="Önceki ay"><ChevronLeft className="h-4 w-4" /></button>
-          <div className="scrollbar-thin flex max-w-[70vw] gap-1 overflow-x-auto">
-            {tracked.map((k) => (
-              <button key={k} onClick={() => setPicked(k)}
-                className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition', k === key ? 'bg-burgundy text-white shadow-sm [[data-theme=dark]_&]:text-canvas' : 'text-muted hover:bg-blush hover:text-burgundy')}>
-                {tracked.length > 6 ? monthShortLabel(k) : MONTHS[splitKey(k).m0]}
-              </button>
-            ))}
-          </div>
-          <button className="icon-btn h-8 w-8" disabled={keyIdx >= tracked.length - 1} onClick={() => setPicked(tracked[keyIdx + 1])} aria-label="Sonraki ay"><ChevronRight className="h-4 w-4" /></button>
-        </div>
+      <div>
+        <h2 className="font-display text-lg font-semibold">Genel toplam</h2>
+        <p className="text-xs text-muted">{totalsLabel} · tüm kayıtlarının toplamı</p>
       </div>
 
       {/* Özet kartları */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Toplam Gelir" value={money(cur.income)} ratio={change(cur.income, prev.income)} icon={Wallet}
-          spark={months6.map((m) => m.income)} color={CHART.income} hint={`${thisLabel} · önceki aya göre`} />
-        <StatCard title="Toplam Gider" value={money(cur.expense)} ratio={change(cur.expense, prev.expense)} invert icon={Receipt}
-          spark={months6.map((m) => m.expense)} color={CHART.expense} hint={`${thisLabel} · önceki aya göre`} />
-        <StatCard title="Kalan Bakiye" value={money(cur.net)} ratio={change(cur.net, prev.net)} icon={TrendingUp}
-          spark={months6.map((m) => m.net)} color="#800F35" hint="gelir − gider" />
-        <StatCard title="Toplam Birikim" value={money(isNow ? totalSavings : totalSavingsAt)} ratio={change(isNow ? totalSavings : totalSavingsAt, savingsPrev)} icon={PiggyBank}
-          spark={savingsSpark} color={CHART.savings} hint={`${thisLabel} ${money(cur.savings, { sign: true })}`} />
+        <StatCard title="Toplam Gelir" value={money(totalIncome)} badge={thisMonth(cur.income)} icon={Wallet}
+          spark={running((m) => m.income)} color={CHART.income} hint={`aylık ort. ${money(Math.round(totalIncome / tracked.length))}`} />
+        <StatCard title="Toplam Gider" value={money(totalExpense)} badge={`bu ay ${money(cur.expense)}`} icon={Receipt}
+          spark={running((m) => m.expense)} color={CHART.expense} hint={`aylık ort. ${money(Math.round(totalExpense / tracked.length))}`} />
+        <StatCard title="Kalan Bakiye" value={money(totalIncome - totalExpense)} badge={thisMonth(cur.net)} icon={TrendingUp}
+          spark={running((m) => m.net)} color="#B0365E" hint="toplam gelir − toplam gider" />
+        <StatCard title="Toplam Birikim" value={money(totalSavings)} badge={thisMonth(cur.savings)} icon={PiggyBank}
+          spark={savingsSpark} color={CHART.savings} hint="hedeflere ve birikime ayırdıkların" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Gelir, gider ve birikim"
-          subtitle={view === 'monthly' ? `Veri girdiğin ${tracked.length} ay · bir aya tıklayarak seç` : 'Yıllara göre toplamlar'}
+          subtitle={view === 'monthly' ? `Veri girdiğin ${tracked.length} ay` : 'Yıllara göre toplamlar'}
           action={<Segmented size="sm" value={view} onChange={setView} options={[{ value: 'monthly', label: 'Aylık' }, { value: 'yearly', label: 'Yıllık' }]} />}>
-          {data.transactions.length ? <IncomeExpenseChart rows={chartRows} activeIndex={view === 'monthly' ? keyIdx : undefined} onSelect={view === 'monthly' ? (i) => setPicked(tracked[i]) : undefined} /> : (
+          {data.transactions.length ? <IncomeExpenseChart rows={chartRows} /> : (
             <EmptyState title="Grafiğin seni bekliyor" text="İlk gelir veya giderini eklediğinde burada aylık tablon oluşacak."
               action={<button className="btn-primary" onClick={() => setAddOpen(true)}>İlk kaydını ekle</button>} />
           )}
@@ -235,9 +220,9 @@ function PeriodAnalysis({ stats }: { stats: ReturnType<typeof monthStats>[] }) {
   const topCats = [...cats.values()].sort((a, b) => b.amount - a.amount).slice(0, 3);
   const span = `${monthLabel(withData[0].key)} – ${monthLabel(withData[n - 1].key)}`;
   const items = [
-    { label: 'Toplam gelir', value: money(income), sub: `aylık ort. ${money(Math.round(income / n))}` },
-    { label: 'Toplam gider', value: money(expense), sub: `aylık ort. ${money(Math.round(expense / n))}` },
-    { label: 'Kalan', value: money(net), sub: `gelirinin %${Math.round(rate * 100)}’i` },
+    { label: 'Aylık ort. gelir', value: money(Math.round(income / n)), sub: `${n} ayın ortalaması` },
+    { label: 'Aylık ort. gider', value: money(Math.round(expense / n)), sub: `${n} ayın ortalaması` },
+    { label: 'Elde kalan oranı', value: `%${Math.round(rate * 100)}`, sub: `toplam ${money(net)}` },
     { label: 'En yoğun ay', value: monthLabel(byExpense[0].key), sub: `${money(byExpense[0].expense)} harcama` },
     { label: 'En sakin ay', value: monthLabel(byExpense[n - 1].key), sub: `${money(byExpense[n - 1].expense)} harcama` },
   ];

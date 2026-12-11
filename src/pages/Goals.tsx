@@ -9,6 +9,7 @@ import type { SavingsGoal } from '../lib/types';
 import { useMoney } from '../components/hooks';
 import { Card, ConfirmDialog, EmptyState, Field, Modal, MoneyInput, PageHeader, Progress, Segmented, cx, resizeImage } from '../components/ui';
 import { useToast } from '../components/Toast';
+import { DateInput } from '../components/pickers';
 
 function GoalForm({ open, onClose, editing }: { open: boolean; onClose(): void; editing: SavingsGoal | null }) {
   const { data, addGoal, updateGoal, addContribution } = useFinance();
@@ -62,7 +63,7 @@ function GoalForm({ open, onClose, editing }: { open: boolean; onClose(): void; 
           <input className="input" value={name} maxLength={80} autoFocus placeholder="ör. Hayalimdeki Laptop ♡" onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="Hedef tutarı" error={err.target}><MoneyInput value={target} onChange={setTarget} currency={data.settings.currency} /></Field>
-        <Field label="Hedef tarihi (isteğe bağlı)"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Hedef tarihi (isteğe bağlı)"><DateInput value={date} onChange={setDate} clearable placeholder="Tarih yok" /></Field>
         {!editing && (
           <Field label="Mevcut birikim (isteğe bağlı)" className="sm:col-span-2" hint="Bu hedef için zaten biriktirdiğin bir tutar varsa ekleyebilirsin.">
             <MoneyInput value={initial} onChange={setInitial} currency={data.settings.currency} />
@@ -134,7 +135,7 @@ function MoveModal({ goal, onClose }: { goal: SavingsGoal | null; onClose(): voi
         <Segmented value={mode} onChange={setMode} options={[{ value: 'add', label: 'Para ekle' }, { value: 'withdraw', label: 'Para çek' }]} />
         <p className="text-sm text-muted">Şu an biriken: <span className="font-semibold text-ink">{money(p.saved)}</span> · Kalan: <span className="font-semibold text-ink">{money(p.remaining)}</span></p>
         <Field label="Tutar" error={err}><MoneyInput value={amount} onChange={setAmount} currency={data.settings.currency} autoFocus /></Field>
-        <Field label="Tarih"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Tarih"><DateInput value={date} onChange={setDate} /></Field>
         <Field label="Not (isteğe bağlı)"><input className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'add' ? 'ör. Prim geldi ♡' : 'ör. Acil bir ihtiyaç'} /></Field>
       </form>
     </Modal>

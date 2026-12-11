@@ -12,6 +12,7 @@ import { TransactionsDoc } from '../components/PdfDocuments';
 import { useToast } from '../components/Toast';
 import type { SpendingType, TxType } from '../lib/types';
 import { formatDate, todayISO } from '../lib/dates';
+import { DateInput, Select } from '../components/pickers';
 
 type Sort = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'title';
 
@@ -102,46 +103,34 @@ export default function Transactions() {
               <Filter className="h-4 w-4" />Filtreler{activeCount > 0 && <span className="rounded-full bg-burgundy px-1.5 text-[10px] text-white">{activeCount}</span>}
             </button>
             <div className="relative">
-              <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <select className="input w-auto pl-9" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sırala">
-                <option value="date-desc">En yeni</option>
-                <option value="date-asc">En eski</option>
-                <option value="amount-desc">Tutar (yüksek)</option>
-                <option value="amount-asc">Tutar (düşük)</option>
-                <option value="title">Ada göre (A–Z)</option>
-              </select>
+              <Select className="w-48" value={sort} onChange={(v) => setSort(v as Sort)} ariaLabel="Sırala" icon={<ArrowUpDown className="h-4 w-4 text-muted" />}
+                options={[{ value: 'date-desc', label: 'En yeni' }, { value: 'date-asc', label: 'En eski' }, { value: 'amount-desc', label: 'Tutar (yüksek)' },
+                  { value: 'amount-asc', label: 'Tutar (düşük)' }, { value: 'title', label: 'Ada göre (A–Z)' }]} />
             </div>
           </div>
         </div>
         {showFilters && (
           <div className="mt-4 grid animate-fade-up gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Tür">
-              <select className="input" value={type} onChange={(e) => { setType(e.target.value as TxType | ''); setCategory(''); }}>
-                <option value="">Tümü</option><option value="income">Gelir</option><option value="expense">Gider</option>
-              </select>
+              <Select value={type} onChange={(v) => { setType(v as TxType | ''); setCategory(''); }} ariaLabel="Tür"
+                options={[{ value: '', label: 'Tümü' }, { value: 'income', label: 'Gelir' }, { value: 'expense', label: 'Gider' }]} />
             </Field>
             <Field label="Kategori">
-              <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">Tümü</option>
-                {cats.map((c) => <option key={c.id} value={c.id}>{c.name}{!type ? ` (${c.kind === 'income' ? 'gelir' : 'gider'})` : ''}</option>)}
-              </select>
+              <Select value={category} onChange={setCategory} ariaLabel="Kategori"
+                options={[{ value: '', label: 'Tümü' }, ...cats.map((c) => ({ value: c.id, label: c.name, group: type ? undefined : c.kind === 'income' ? 'Gelir' : 'Gider' }))]} />
             </Field>
-            <Field label="Başlangıç tarihi"><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-            <Field label="Bitiş tarihi"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+            <Field label="Başlangıç tarihi"><DateInput value={from} onChange={setFrom} max={to || undefined} clearable placeholder="Seçilmedi" /></Field>
+            <Field label="Bitiş tarihi"><DateInput value={to} onChange={setTo} min={from || undefined} clearable placeholder="Seçilmedi" /></Field>
             <Field label="En az tutar"><MoneyInput value={min} onChange={setMin} currency={data.settings.currency} /></Field>
             <Field label="En çok tutar"><MoneyInput value={max} onChange={setMax} currency={data.settings.currency} /></Field>
             <Field label="Ödeme yöntemi">
-              <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
-                <option value="">Tümü</option>
-                {cardsOf(data.settings).map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}
-                {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              <Select value={payment} onChange={setPayment} ariaLabel="Ödeme yöntemi"
+                options={[{ value: '', label: 'Tümü' }, ...cardsOf(data.settings).map((c) => ({ value: `card:${c.id}`, label: c.name, group: 'Kartlarım' })),
+                  ...Object.entries(PAYMENT_METHODS).map(([k, v]) => ({ value: k, label: v, group: 'Diğer yöntemler' }))]} />
             </Field>
             <Field label="Harcama türü">
-              <select className="input" value={spending} onChange={(e) => setSpending(e.target.value as SpendingType | '')}>
-                <option value="">Tümü</option>
-                {Object.entries(SPENDING_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
+              <Select value={spending} onChange={(v) => setSpending(v as SpendingType | '')} ariaLabel="Harcama türü"
+                options={[{ value: '', label: 'Tümü' }, ...Object.entries(SPENDING_TYPES).map(([k, v]) => ({ value: k, label: v.label }))]} />
             </Field>
             {activeCount > 0 && (
               <button className="btn-ghost justify-start text-burgundy sm:col-span-2 lg:col-span-4" onClick={reset}><X className="h-4 w-4" />Filtreleri temizle</button>

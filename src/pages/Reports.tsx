@@ -14,6 +14,7 @@ import { MonthPicker } from '../components/MonthPicker';
 import { DailyBars, DonutChart, IncomeExpenseChart } from '../components/charts';
 import { MonthlyReportDoc } from '../components/PdfDocuments';
 import { useToast } from '../components/Toast';
+import { Select } from '../components/pickers';
 
 export default function Reports() {
   const { data } = useFinance();
@@ -152,9 +153,8 @@ export default function Reports() {
 
       {/* Karşılaştırma */}
       <Card className="mt-6" title="Aylık karşılaştırma"
-        action={<select className="input w-auto py-1.5 text-xs" value={compareTo} onChange={(e) => setCompareTo(e.target.value)} aria-label="Karşılaştırılacak ay">
-          {monthOptions.filter((m) => m !== month).map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-        </select>}>
+        action={<Select size="sm" className="w-40" value={compareTo} onChange={setCompareTo} ariaLabel="Karşılaştırılacak ay"
+          options={monthOptions.filter((m) => m !== month).map((m) => ({ value: m, label: monthLabel(m) }))} />}>
         <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
           {[other, stats].map((s, i) => (
             <div key={i} className={i ? 'rounded-2xl border border-burgundy/30 bg-blush/60 p-5' : 'rounded-2xl border border-line bg-cream p-5'}>

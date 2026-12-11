@@ -7,6 +7,7 @@ import { cardsOf, FREQUENCIES, PALETTE, PAYMENT_METHODS, paymentLabel, paymentVa
 import type { Frequency, PaymentMethod, Subscription } from '../lib/types';
 import { useMoney } from '../components/hooks';
 import { Card, ConfirmDialog, EmptyState, Field, Modal, MoneyInput, PageHeader, Toggle, cx } from '../components/ui';
+import { DateInput, Select } from '../components/pickers';
 
 function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; editing: Subscription | null }) {
   const { data, addSubscription, updateSubscription, changeSubscriptionPrice } = useFinance();
@@ -66,29 +67,26 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
         {editing && amount !== subscriptionAmountAt(editing, editing.next_payment_date) && amount != null && (
           <Field label="Yeni fiyat hangi ödemeden itibaren geçerli?" className="sm:col-span-2"
             hint="Bu tarihten önceki ödemeler eski fiyatta kalır; bu tarih ve sonrası yeni fiyatla kaydedilir.">
-            <input type="date" className="input" value={priceFrom} min={start} onChange={(e) => setPriceFrom(e.target.value)} />
+            <DateInput value={priceFrom} min={start} onChange={setPriceFrom} />
           </Field>
         )}
         <Field label="Ödeme sıklığı">
-          <select className="input" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
-            {Object.entries(FREQUENCIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
+          <Select value={frequency} onChange={(v) => setFrequency(v as Frequency)} ariaLabel="Ödeme sıklığı"
+            options={Object.entries(FREQUENCIES).map(([k, v]) => ({ value: k, label: v.label }))} />
         </Field>
         <Field label="Ödeme yöntemi">
-          <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
-            {cards.length > 0 && <optgroup label="Kartlarım">{cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}</optgroup>}
-            <optgroup label="Diğer yöntemler">{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</optgroup>
-          </select>
+          <Select value={payment} onChange={setPayment} ariaLabel="Ödeme yöntemi" options={[
+              ...cards.map((c) => ({ value: `card:${c.id}`, label: c.name, group: 'Kartlarım', hint: c.kind === 'credit_card' ? 'Kredi kartı' : 'Banka kartı' })),
+              ...Object.entries(PAYMENT_METHODS).map(([k, v]) => ({ value: k, label: v, group: 'Diğer yöntemler' })),
+            ]} />
         </Field>
         <Field label="İlk ödeme tarihi" className="sm:col-span-2"
           hint="Bu tarihten itibaren her ödeme günü, tutar giderlerine otomatik eklenir. Geçmiş tarih seçersen o günden bugüne kadarki ödemeler de eklenir.">
-          <input type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
+          <DateInput value={start} onChange={setStart} />
         </Field>
         <Field label="Kategori">
-          <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">Kategorisiz</option>
-            {data.categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <Select value={categoryId} onChange={setCategoryId} ariaLabel="Kategori"
+            options={[{ value: '', label: 'Kategorisiz' }, ...data.categories.filter((c) => c.kind === 'expense').map((c) => ({ value: c.id, label: c.name }))]} />
         </Field>
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -227,7 +225,7 @@ function PriceModal({ sub, onClose }: { sub: Subscription | null; onClose(): voi
         <Field label="Yeni fiyat"><MoneyInput value={amount} onChange={setAmount} currency={data.settings.currency} /></Field>
         <Field label="Hangi ödemeden itibaren geçerli?"
           hint={affected ? `Bu tarih ve sonrasındaki ${affected} kayıtlı ödeme yeni fiyata güncellenecek; öncekiler eski fiyatta kalır.` : 'Bu tarihten önceki ödemeler eski fiyatta kalır.'}>
-          <input type="date" className="input" value={from} min={sub.start_date} onChange={(e) => setFrom(e.target.value)} />
+          <DateInput value={from} min={sub.start_date} onChange={setFrom} />
         </Field>
       </form>
     </Modal>

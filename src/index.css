@@ -98,3 +98,7 @@
 /* Sevimli süslemeler */
 .text-gradient { background: linear-gradient(90deg, #5B102A, #800F35 45%, #B0365E); -webkit-background-clip: text; background-clip: text; color: transparent; }
 [data-theme='dark'] .text-gradient { background: linear-gradient(90deg, #F0AAC2, #E27A9C 60%, #F4C3D3); -webkit-background-clip: text; background-clip: text; }
+
+/* Koyu temada koyu kategori renklerinin simgeleri de okunur olsun */
+[data-theme='dark'] .cat-ico svg { filter: brightness(1.9) saturate(.85); }
+[data-theme='dark'] .cat-ico { background-color: rgb(255 255 255 / .07) !important; }
