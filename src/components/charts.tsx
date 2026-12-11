@@ -27,19 +27,26 @@ function TooltipBox({ active, payload, label }: { active?: boolean; payload?: Ar
 
 const axisProps = { tickLine: false, axisLine: false, tick: { fill: CHART.axis, fontSize: 11 } } as const;
 
-export function IncomeExpenseChart({ rows, height = 280 }: { rows: Array<{ label: string; income: number; expense: number; savings: number }>; height?: number }) {
+export function IncomeExpenseChart({ rows, height = 280, activeIndex, onSelect }: {
+  rows: Array<{ label: string; income: number; expense: number; savings: number }>; height?: number; activeIndex?: number; onSelect?(index: number): void;
+}) {
+  const dim = (i: number) => (activeIndex == null || activeIndex === i ? 1 : 0.4);
   const fmt = useFmt();
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={rows} barGap={3} barCategoryGap="22%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+      <BarChart data={rows} barGap={3} barCategoryGap="22%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+        style={onSelect ? { cursor: 'pointer' } : undefined}
+        onClick={(st) => { const i = (st as { activeTooltipIndex?: number | string | null })?.activeTooltipIndex; if (onSelect && i != null) onSelect(Number(i)); }}>
         <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 4" />
         <XAxis dataKey="label" {...axisProps} />
         <YAxis {...axisProps} width={64} tickFormatter={(v: number) => fmt(v, true)} />
         <Tooltip content={<TooltipBox />} cursor={{ fill: 'rgba(244,220,229,.35)' }} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        <Bar dataKey="income" name="Gelir" fill={CHART.income} radius={[6, 6, 0, 0]} maxBarSize={22} />
-        <Bar dataKey="expense" name="Gider" fill={CHART.expense} radius={[6, 6, 0, 0]} maxBarSize={22} />
-        <Bar dataKey="savings" name="Birikim" fill={CHART.savings} radius={[6, 6, 0, 0]} maxBarSize={22} />
+        {(['income', 'expense', 'savings'] as const).map((k) => (
+          <Bar key={k} dataKey={k} name={{ income: 'Gelir', expense: 'Gider', savings: 'Birikim' }[k]} fill={CHART[k]} radius={[6, 6, 0, 0]} maxBarSize={28}>
+            {rows.map((_, i) => <Cell key={i} fill={CHART[k]} fillOpacity={dim(i)} />)}
+          </Bar>
+        ))}
       </BarChart>
     </ResponsiveContainer>
   );

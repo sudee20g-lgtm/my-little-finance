@@ -125,6 +125,21 @@ export function yearlyTotals(s: Snapshot) {
   return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([year, v]) => ({ year, ...v }));
 }
 
+/** Veri girilen ilk aydan bu aya (ya da ileri tarihli son kayda) kadar olan aylar. */
+export function trackedMonths(s: Snapshot) {
+  const sd = s.settings.month_start_day;
+  const dates = [...s.transactions.map((t) => t.date), ...s.savings_contributions.map((c) => c.date)];
+  const now = periodOf(todayISO(), sd);
+  if (!dates.length) return [now];
+  let first = periodOf(dates.reduce((a, b) => (a < b ? a : b)), sd);
+  const lastData = periodOf(dates.reduce((a, b) => (a > b ? a : b)), sd);
+  const last = lastData > now ? lastData : now;
+  if (first > last) first = last;
+  const out: string[] = [];
+  for (let k = first; k <= last && out.length < 240; k = addMonths(k, 1)) out.push(k);
+  return out;
+}
+
 export function currentKey(s: Snapshot) {
   return periodOf(todayISO(), s.settings.month_start_day);
 }
