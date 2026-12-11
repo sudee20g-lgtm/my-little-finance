@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, CalendarDays, ChartPie, Heart, LayoutDashboard, LogOut, Menu, PiggyBank, Plus, Receipt, Repeat, Settings, Target,
+  Bell, CalendarDays, Moon, Sun, ChartPie, Heart, LayoutDashboard, LogOut, Menu, PiggyBank, Plus, Receipt, Repeat, Settings, Target,
   Wallet, X, Info,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -91,6 +91,19 @@ function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
   );
 }
 
+function ThemeToggle() {
+  const { data, saveSettings } = useFinance();
+  const dark = data?.settings.theme === 'dark';
+  const label = dark ? 'Açık temaya geç' : 'Koyu temaya geç';
+  return (
+    <button className="icon-btn group relative overflow-hidden border border-line bg-surface" title={label} aria-label={label}
+      onClick={() => saveSettings({ theme: dark ? 'light' : 'dark' }).catch(() => undefined)}>
+      <Sun className={cx('absolute h-4 w-4 text-[#E0A23A] transition duration-300', dark ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0')} />
+      <Moon className={cx('h-4 w-4 text-burgundy transition duration-300 group-hover:-rotate-12', dark ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100')} />
+    </button>
+  );
+}
+
 function NotificationBell() {
   const items = useNotifications();
   const [open, setOpen] = useState(false);
@@ -166,6 +179,7 @@ export function Layout() {
             <div className="ml-auto flex items-center gap-2">
               <button className="btn-soft hidden px-3 py-2 sm:inline-flex" onClick={() => setQuickAdd('income')}><Plus className="h-4 w-4" />Gelir</button>
               <button className="btn-primary px-3 py-2" onClick={() => setQuickAdd('expense')}><Plus className="h-4 w-4" /><span className="hidden sm:inline">Harcama</span><span className="sm:hidden">Ekle</span></button>
+              <ThemeToggle />
               <NotificationBell />
             </div>
           </div>
