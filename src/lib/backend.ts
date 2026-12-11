@@ -1,12 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildDefaultCategories, DEFAULT_SETTINGS } from './defaults';
 import type { Category, MonthlyBudget, RowOf, Snapshot, TableName, UserSettings } from './types';
+import { isArtifact } from './runtime';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
-export const isDemoMode = !supabase;
+export const supabase: SupabaseClient | null = !isArtifact && url && key ? createClient(url, key) : null;
+export const isDemoMode = !supabase && !isArtifact;
 
 export const newId = () => crypto.randomUUID();
 

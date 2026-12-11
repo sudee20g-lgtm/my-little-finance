@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isDemoMode } from '../lib/backend';
+import { isArtifact, useCapability, type UserCap } from '../lib/runtime';
 
 export interface AuthUser {
   id: string;
@@ -42,6 +43,18 @@ function toUser(s: Session | null): AuthUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(isDemoMode ? DEMO_USER : null);
   const [loading, setLoading] = useState(!isDemoMode);
+
+  // Claude bağlantısında kimlik, kişinin Claude hesabıdır
+  useEffect(() => {
+    if (!isArtifact) return;
+    (async () => {
+      const cap = await useCapability<UserCap>('user');
+      const id = cap ? await cap.id() : null;
+      const me = cap ? await cap.me().catch(() => null) : null;
+      setUser(id ? { id, email: '', name: me?.name || '' } : null);
+      setLoading(false);
+    })();
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;

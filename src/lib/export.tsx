@@ -4,8 +4,18 @@ import { formatDate } from './dates';
 import { PAYMENT_METHODS, SPENDING_TYPES } from './defaults';
 import { formatMoney } from './money';
 import type { Category, Currency, Snapshot, Transaction } from './types';
+import { isArtifact, useCapability, type DownloadsCap } from './runtime';
 
-function download(blob: Blob, filename: string) {
+async function download(blob: Blob, filename: string) {
+  if (isArtifact) {
+    const dl = await useCapability<DownloadsCap>('downloads');
+    if (!dl) throw new Error('Bu görünümde dosya indirilemiyor.');
+    try { await dl.save({ filename, data: blob }); } catch (e) {
+      if ((e as { code?: string }).code === 'declined') return;
+      throw new Error((e as Error).message || 'İndirme yapılamadı.');
+    }
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -35,7 +45,7 @@ function txRows(txs: Transaction[], categories: Category[]) {
   }));
 }
 
-export function exportCSV(txs: Transaction[], categories: Category[], filename = 'islemler.csv') {
+export async function exportCSV(txs: Transaction[], categories: Category[], filename = 'islemler.csv') {
   const rows = txRows(txs, categories);
   const headers = Object.keys(rows[0] ?? { Tarih: '' });
   const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -44,7 +54,7 @@ export function exportCSV(txs: Transaction[], categories: Category[], filename =
     return esc(typeof v === 'number' ? decimal(v) : String(v));
   }).join(';'))];
   // Excel'in Türkçe karakterleri doğru okuması için BOM
-  download(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
+  await download(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
 }
 
 export async function exportXLSX(s: Snapshot, txs: Transaction[], filename = 'my-little-finance.xlsx') {
@@ -91,12 +101,12 @@ export async function exportXLSX(s: Snapshot, txs: Transaction[], filename = 'my
   header(subs);
 
   const buf = await wb.xlsx.writeBuffer();
-  download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+  await download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
 }
 
-export function exportJSON(s: Snapshot, filename: string) {
+export async function exportJSON(s: Snapshot, filename: string) {
   const payload = { app: 'my-little-finance', version: 1, exported_at: new Date().toISOString(), data: s };
-  download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), filename);
+  await download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), filename);
 }
 
 /**
@@ -125,7 +135,7 @@ export async function exportPDF(node: ReactNode, filename: string) {
       const ratio = Math.min(W / canvas.width, H / canvas.height);
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, canvas.width * ratio, canvas.height * ratio);
     }
-    pdf.save(filename);
+    await download(pdf.output('blob'), filename);
   } finally {
     root.unmount();
     host.remove();

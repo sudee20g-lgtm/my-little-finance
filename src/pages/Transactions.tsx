@@ -65,7 +65,7 @@ export default function Transactions() {
     setExporting(kind);
     try {
       const stamp = todayISO();
-      if (kind === 'csv') exportCSV(filtered, data.categories, `islemler-${stamp}.csv`);
+      if (kind === 'csv') await exportCSV(filtered, data.categories, `islemler-${stamp}.csv`);
       if (kind === 'xlsx') await exportXLSX(data, filtered, `islemler-${stamp}.xlsx`);
       if (kind === 'pdf') {
         const sub = from || to ? `${from ? formatDate(from) : '…'} – ${to ? formatDate(to) : '…'}` : 'Tüm tarihler';

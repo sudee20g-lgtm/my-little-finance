@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyDelete, LocalBackend, newId, supabase, SupabaseBackend, type Backend } from '../lib/backend';
+import { applyDelete, BackendError, LocalBackend, newId, supabase, SupabaseBackend, type Backend } from '../lib/backend';
+import { ArtifactBackend } from '../lib/artifactBackend';
+import { isArtifact, useCapability, type Db } from '../lib/runtime';
 import { addMonths, addMonthsToDate, monthKey, parseISO, todayISO, addDays } from '../lib/dates';
 import { buildDefaultCategories, DEFAULT_SETTINGS, FREQUENCIES } from '../lib/defaults';
 import { buildSampleData } from '../lib/seed';
@@ -85,10 +87,17 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
     let cancelled = false;
     setData(null);
     setError(undefined);
-    const backend: Backend = supabase ? new SupabaseBackend(supabase, user.id, user.name) : new LocalBackend(demoSeed);
-    backendRef.current = backend;
     (async () => {
       try {
+        let backend: Backend;
+        if (isArtifact) {
+          const db = await useCapability<Db>('db');
+          if (!db) throw new BackendError('Kalıcı kayıt alanına ulaşılamadı. Claude hesabınla giriş yaptığından emin ol.');
+          backend = new ArtifactBackend(db, user.id, user.name);
+        } else {
+          backend = supabase ? new SupabaseBackend(supabase, user.id, user.name) : new LocalBackend(demoSeed);
+        }
+        backendRef.current = backend;
         let snap = await backend.load();
         const { rows, sourceUpdates } = pendingRecurrences(snap);
         if (rows.length) {

@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { LocalBackend } from '../lib/backend';
 import { todayISO } from '../lib/dates';
+import { isArtifact } from '../lib/runtime';
 import { exportCSV, exportJSON, exportPDF, exportXLSX } from '../lib/export';
 import type { Category, Currency, NotificationPrefs, Snapshot, TxType } from '../lib/types';
 import { Card, CategoryBadge, ConfirmDialog, Field, PageHeader, Segmented, Toggle, cx, resizeImage } from '../components/ui';
@@ -62,10 +63,10 @@ export default function SettingsPage() {
     const stamp = todayISO();
     const txs = [...data.transactions].sort((a, b) => b.date.localeCompare(a.date));
     try {
-      if (kind === 'csv') exportCSV(txs, data.categories, `my-little-finance-${stamp}.csv`);
+      if (kind === 'csv') await exportCSV(txs, data.categories, `my-little-finance-${stamp}.csv`);
       if (kind === 'xlsx') await exportXLSX(data, txs, `my-little-finance-${stamp}.xlsx`);
       if (kind === 'pdf') await exportPDF(<TransactionsDoc txs={txs} currency={s.currency} categories={data.categories} subtitle={`Tüm işlemler · ${txs.length} kayıt`} />, `my-little-finance-${stamp}.pdf`);
-      if (kind === 'json') exportJSON(data, `my-little-finance-yedek-${stamp}.json`);
+      if (kind === 'json') await exportJSON(data, `my-little-finance-yedek-${stamp}.json`);
       toast.show('Dosyan hazırlandı ♡');
     } catch (e) { toast.show('Dışa aktarma başarısız: ' + (e as Error).message, 'error'); } finally { setExporting(null); }
   };
@@ -185,15 +186,17 @@ export default function SettingsPage() {
           </div>
           <p className="mt-3 text-xs text-muted">Geri yükleme mevcut verilerini silmez; yedekteki kayıtları hesabına ekler. Aynı isimli kategoriler birleştirilir.</p>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-            <button className="btn-ghost text-xs" disabled={sampleBusy} onClick={async () => { setSampleBusy(true); try { await loadSampleData(); } catch { /* toast */ } finally { setSampleBusy(false); } }}>
+            {!isArtifact && <button className="btn-ghost text-xs" disabled={sampleBusy} onClick={async () => { setSampleBusy(true); try { await loadSampleData(); } catch { /* toast */ } finally { setSampleBusy(false); } }}>
               {sampleBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}Örnek verileri yükle
-            </button>
+            </button>}
             {demo && <button className="btn-ghost text-xs" onClick={() => { LocalBackend.reset(); window.location.reload(); }}>Demo verisini sıfırla</button>}
           </div>
         </Section>
 
         <Section icon={ShieldCheck} title="Hesap güvenliği">
-          {demo ? (
+          {isArtifact ? (
+            <p className="text-sm text-muted">Bu sayfaya Claude hesabınla giriş yapıyorsun; şifre ve oturum güvenliğin Claude hesabın üzerinden yönetilir. Verilerin yalnızca senin erişebildiğin özel bir alanda saklanır — sayfanın sahibi dahil kimse göremez.</p>
+          ) : demo ? (
             <p className="text-sm text-muted">Demo modunda hesap yoktur. Supabase bağlantısı kurulduğunda e-posta ve şifreyle güvenli giriş, şifre değiştirme ve satır düzeyi güvenlik (RLS) etkinleşir.</p>
           ) : (
             <form className="space-y-3" onSubmit={async (e) => {

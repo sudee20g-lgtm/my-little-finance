@@ -94,7 +94,7 @@ function GoalForm({ open, onClose, editing }: { open: boolean; onClose(): void; 
               <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
                 const f = e.target.files?.[0]; e.target.value = '';
                 if (!f) return;
-                try { setImage(await resizeImage(f, 900)); } catch (er) { toast.show((er as Error).message, 'error'); }
+                try { setImage(await resizeImage(f, 640, 0.75)); } catch (er) { toast.show((er as Error).message, 'error'); }
               }} />
             </label>
           </div>

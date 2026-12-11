@@ -11,6 +11,7 @@ import { TransactionFormModal } from './TransactionForm';
 import { Celebration } from './Celebration';
 import { cx } from './ui';
 import type { TxType } from '../lib/types';
+import { isArtifact } from '../lib/runtime';
 
 const NAV = [
   { to: '/', label: 'Genel Bakış', icon: LayoutDashboard },
@@ -74,9 +75,9 @@ function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{data.settings.display_name || user?.name}</p>
-            <p className="truncate text-[11px] text-muted">{demo ? 'Demo modu' : user?.email}</p>
+            <p className="truncate text-[11px] text-muted">{demo ? 'Demo modu' : isArtifact ? 'Kişisel bütçe günlüğün' : user?.email}</p>
           </div>
-          {!demo && (
+          {!demo && !isArtifact && (
             <button className="icon-btn h-8 w-8" onClick={() => signOut()} aria-label="Çıkış yap" title="Çıkış yap">
               <LogOut className="h-4 w-4" />
             </button>

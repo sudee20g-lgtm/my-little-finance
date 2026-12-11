@@ -7,6 +7,7 @@ import { Layout } from './components/Layout';
 import { Spinner } from './components/ui';
 import AuthPage from './pages/Auth';
 import Dashboard from './pages/Dashboard';
+import { isArtifact } from './lib/runtime';
 
 const Income = lazy(() => import('./pages/Income'));
 const Expenses = lazy(() => import('./pages/Expenses'));
@@ -21,6 +22,14 @@ const SettingsPage = lazy(() => import('./pages/Settings'));
 export default function App() {
   const { user, loading } = useAuth();
   if (loading) return <Spinner />;
+  if (!user && isArtifact) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="font-display text-xl font-bold text-burgundy">My Little Finance ♡</p>
+        <p className="max-w-sm text-sm text-muted">Bütçe günlüğünü açmak için Claude hesabınla giriş yapmış olman gerekiyor. Giriş yaptıktan sonra sayfayı yenile.</p>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <Routes>
