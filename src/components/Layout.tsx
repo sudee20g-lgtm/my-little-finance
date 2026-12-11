@@ -14,15 +14,15 @@ import type { TxType } from '../lib/types';
 import { isArtifact, isPages } from '../lib/runtime';
 
 const NAV = [
-  { to: '/', label: 'Genel Bakış', icon: LayoutDashboard, color: '#D6336C' },
-  { to: '/gelirler', label: 'Gelirler', icon: Wallet, color: '#34A867' },
-  { to: '/giderler', label: 'Giderler', icon: Receipt, color: '#E53E58' },
-  { to: '/butcem', label: 'Bütçem', icon: PiggyBank, color: '#F08C3A' },
-  { to: '/hedefler', label: 'Birikim Hedeflerim', icon: Target, color: '#A98BE0' },
-  { to: '/abonelikler', label: 'Abonelikler', icon: Repeat, color: '#3B9EDB' },
-  { to: '/takvim', label: 'Takvim', icon: CalendarDays, color: '#E0A31A' },
-  { to: '/raporlar', label: 'Raporlar', icon: ChartPie, color: '#14A3A0' },
-  { to: '/ayarlar', label: 'Ayarlar', icon: Settings, color: '#8E7A86' },
+  { to: '/', label: 'Genel Bakış', icon: LayoutDashboard },
+  { to: '/gelirler', label: 'Gelirler', icon: Wallet },
+  { to: '/giderler', label: 'Giderler', icon: Receipt },
+  { to: '/butcem', label: 'Bütçem', icon: PiggyBank },
+  { to: '/hedefler', label: 'Birikim Hedeflerim', icon: Target },
+  { to: '/abonelikler', label: 'Abonelikler', icon: Repeat },
+  { to: '/takvim', label: 'Takvim', icon: CalendarDays },
+  { to: '/raporlar', label: 'Raporlar', icon: ChartPie },
+  { to: '/ayarlar', label: 'Ayarlar', icon: Settings },
 ];
 
 function Logo() {
@@ -56,14 +56,13 @@ function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
     <div className="flex h-full flex-col">
       <div className="px-5 pb-6 pt-6"><Logo /></div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {NAV.map(({ to, label, icon: Icon, color }) => (
+        {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} onClick={onNavigate}
-            style={({ isActive }) => (isActive ? { background: `linear-gradient(90deg, ${color}26, ${color}0a)`, color } : undefined)}
             className={({ isActive }) => cx('group flex items-center gap-3 rounded-2xl px-2.5 py-2 text-sm font-medium transition hover:translate-x-0.5',
-              isActive ? 'font-semibold' : 'text-ink/75 hover:bg-cream hover:text-ink')}>
+              isActive ? 'bg-gradient-to-r from-blush to-transparent font-semibold text-burgundy' : 'text-ink/75 hover:bg-cream hover:text-ink')}>
             {({ isActive }) => (<>
-              <span className={cx('flex h-8 w-8 items-center justify-center rounded-xl transition', isActive ? 'text-white shadow-sm' : 'group-hover:scale-110')}
-                style={isActive ? { background: color } : { background: color + '1f', color }}>
+              <span className={cx('flex h-8 w-8 items-center justify-center rounded-xl transition',
+                isActive ? 'bg-burgundy text-white shadow-sm [[data-theme=dark]_&]:text-canvas' : 'bg-blush/70 text-burgundy/70 group-hover:scale-105 group-hover:text-burgundy')}>
                 <Icon className="h-[17px] w-[17px]" strokeWidth={2} />
               </span>
               {label}

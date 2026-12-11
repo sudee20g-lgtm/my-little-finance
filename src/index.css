@@ -16,9 +16,10 @@
   --sage: 145 169 149;
   --peach: 233 182 141;
   --danger: 176 64 82;
-  --income: 52 168 103;
-  --expense: 229 62 88;
+  --income: 79 150 104;
+  --expense: 205 58 86;
   --lilac: 169 139 224;
+  --pattern: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cg%20fill-opacity='.12'%20fill='%23800F35'%3E%20%3Cpath%20d='M30%2036c-2.2-3.6-8-2.4-8%201.8%200%203.2%204.4%206%208%208.6%203.6-2.6%208-5.4%208-8.6%200-4.2-5.8-5.4-8-1.8z'/%3E%20%3Cpath%20d='M126%2022l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z'/%3E%20%3Cpath%20d='M140%20118c-1.6-2.6-5.8-1.7-5.8%201.3%200%202.3%203.2%204.3%205.8%206.2%202.6-1.9%205.8-3.9%205.8-6.2%200-3-4.2-3.9-5.8-1.3z'/%3E%20%3Cpath%20d='M62%20132l1.2%203.2%203.2%201.2-3.2%201.2-1.2%203.2-1.2-3.2-3.2-1.2%203.2-1.2z'/%3E%20%3Ccircle%20cx='92'%20cy='80'%20r='1.6'/%3E%3Ccircle%20cx='164'%20cy='66'%20r='1.2'/%3E%3Ccircle%20cx='18'%20cy='160'%20r='1.2'/%3E%3Ccircle%20cx='104'%20cy='166'%20r='1.4'/%3E%20%3C/g%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -36,22 +37,23 @@
   --sage: 155 186 160;
   --peach: 236 190 150;
   --danger: 236 120 138;
-  --income: 98 206 141;
-  --expense: 255 112 132;
+  --income: 132 200 152;
+  --expense: 240 120 142;
   --lilac: 190 166 240;
+  --pattern: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cg%20fill-opacity='.12'%20fill='%23E27A9C'%3E%20%3Cpath%20d='M30%2036c-2.2-3.6-8-2.4-8%201.8%200%203.2%204.4%206%208%208.6%203.6-2.6%208-5.4%208-8.6%200-4.2-5.8-5.4-8-1.8z'/%3E%20%3Cpath%20d='M126%2022l1.6%204.4%204.4%201.6-4.4%201.6-1.6%204.4-1.6-4.4-4.4-1.6%204.4-1.6z'/%3E%20%3Cpath%20d='M140%20118c-1.6-2.6-5.8-1.7-5.8%201.3%200%202.3%203.2%204.3%205.8%206.2%202.6-1.9%205.8-3.9%205.8-6.2%200-3-4.2-3.9-5.8-1.3z'/%3E%20%3Cpath%20d='M62%20132l1.2%203.2%203.2%201.2-3.2%201.2-1.2%203.2-1.2-3.2-3.2-1.2%203.2-1.2z'/%3E%20%3Ccircle%20cx='92'%20cy='80'%20r='1.6'/%3E%3Ccircle%20cx='164'%20cy='66'%20r='1.2'/%3E%3Ccircle%20cx='18'%20cy='160'%20r='1.2'/%3E%3Ccircle%20cx='104'%20cy='166'%20r='1.4'/%3E%20%3C/g%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply bg-canvas text-ink font-sans antialiased; font-feature-settings: 'cv11', 'ss01';
-    /* Pastel, yumuşak arka plan */
+    /* Bordo-pembe yumuşak ışıklar ve ince kalp/yıldız deseni */
     background-image:
-      radial-gradient(900px 520px at 105% -10%, rgb(var(--lilac) / .16), transparent 60%),
-      radial-gradient(800px 480px at -10% 105%, rgb(var(--income) / .09), transparent 60%),
-      radial-gradient(900px 420px at 45% -12%, rgb(var(--soft-pink) / .75), transparent 70%),
-      radial-gradient(rgb(var(--soft-pink) / .55) 1px, transparent 1.4px);
-    background-size: auto, auto, auto, 22px 22px;
+      radial-gradient(760px 520px at 102% -8%, rgb(var(--soft-pink) / .85), transparent 62%),
+      radial-gradient(640px 480px at -6% 104%, rgb(var(--soft-pink) / .6), transparent 60%),
+      radial-gradient(520px 360px at 55% 112%, rgb(var(--burgundy) / .05), transparent 70%),
+      var(--pattern);
+    background-size: auto, auto, auto, 180px 180px;
     background-attachment: fixed; }
   h1, h2, h3, h4 { @apply font-display tracking-tight; }
   ::selection { background: rgb(var(--soft-pink)); }
@@ -69,11 +71,11 @@
   .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
       active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
-  .btn-primary { @apply btn rounded-full bg-gradient-to-r from-burgundy to-[#D6336C] text-white shadow-[0_6px_18px_-6px_rgb(214_51_108/.6)] hover:brightness-110 hover:shadow-[0_8px_22px_-6px_rgb(214_51_108/.75)]; }
+  .btn-primary { @apply btn bg-gradient-to-br from-burgundy to-burgundy-dark text-white shadow-[0_6px_16px_-8px_rgb(128_15_53/.7)] hover:brightness-110; }
   [data-theme='dark'] .btn-primary { @apply text-canvas; }
-  .btn-soft { @apply btn rounded-full bg-blush text-burgundy hover:bg-soft; }
+  .btn-soft { @apply btn bg-blush text-burgundy hover:bg-soft; }
   .btn-ghost { @apply btn text-ink hover:bg-blush; }
-  .btn-outline { @apply btn rounded-full border border-line bg-surface text-ink hover:border-burgundy/40 hover:text-burgundy; }
+  .btn-outline { @apply btn border border-line bg-surface text-ink hover:border-burgundy/40 hover:text-burgundy; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
   .icon-btn { @apply inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-blush hover:text-burgundy; }
 }
@@ -94,5 +96,5 @@
 }
 
 /* Sevimli süslemeler */
-.text-gradient { background: linear-gradient(90deg, #800F35, #D6336C 55%, #A98BE0); -webkit-background-clip: text; background-clip: text; color: transparent; }
-[data-theme='dark'] .text-gradient { background: linear-gradient(90deg, #F5A3BF, #F07CA6 55%, #C9B2F5); -webkit-background-clip: text; background-clip: text; }
+.text-gradient { background: linear-gradient(90deg, #5B102A, #800F35 45%, #B0365E); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme='dark'] .text-gradient { background: linear-gradient(90deg, #F0AAC2, #E27A9C 60%, #F4C3D3); -webkit-background-clip: text; background-clip: text; }

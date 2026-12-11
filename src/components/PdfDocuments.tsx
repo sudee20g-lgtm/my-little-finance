@@ -48,7 +48,7 @@ export function MonthlyReportDoc({ stats, prev, currency, categories }: { stats:
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 24 }}>
           {[
             ['Toplam gelir', m(stats.income), '#800F35'],
-            ['Toplam gider', m(stats.expense), '#E53E58'],
+            ['Toplam gider', m(stats.expense), '#CD3A56'],
             ['Net fark', m(stats.net), '#5B102A'],
             ['Birikime aktarılan', m(stats.savings), '#6E8C73'],
           ].map(([l, v, c]) => (

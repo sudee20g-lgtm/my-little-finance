@@ -31,7 +31,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-[28px]">
           <span className="text-gradient">{title}</span>
-          <Sparkle className="h-4 w-4 animate-drift text-[#D6336C]/60" fill="currentColor" />
+          <Sparkle className="h-4 w-4 animate-drift text-burgundy/40" fill="currentColor" />
         </h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>

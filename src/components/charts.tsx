@@ -2,7 +2,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieCh
 import { useFinance } from '../context/FinanceContext';
 import { formatMoney } from '../lib/money';
 
-export const CHART = { income: '#34A867', expense: '#E53E58', savings: '#A98BE0', grid: '#EEE2E6', axis: '#96868C' };
+export const CHART = { income: '#4F9668', expense: '#CD3A56', savings: '#E0A26F', grid: '#EEE2E6', axis: '#96868C' };
 
 function useFmt() {
   const { data } = useFinance();
