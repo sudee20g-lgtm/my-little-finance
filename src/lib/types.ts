@@ -84,6 +84,10 @@ export interface Subscription {
   category_id: string | null;
   payment_method: PaymentMethod | null;
   color: string;
+  /** Kartla ödeniyorsa hangi kart */
+  card_id?: string | null;
+  /** Bu tarihe kadarki ödemeler giderlere otomatik eklendi */
+  paid_until?: string | null;
 }
 
 export interface NotificationPrefs {

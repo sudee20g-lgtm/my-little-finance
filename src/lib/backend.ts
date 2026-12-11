@@ -193,9 +193,10 @@ export class LocalBackend implements Backend {
   async insertIgnoreDuplicates<T extends TableName>(table: T, rows: RowOf<T>[]) {
     const ok: RowOf<T>[] = [];
     for (const r of rows) {
-      const tx = r as unknown as { recurrence_source_id?: string | null; occurrence_month?: string | null };
-      const dup = table === 'transactions' && tx.recurrence_source_id &&
-        this.data.transactions.some((t) => t.recurrence_source_id === tx.recurrence_source_id && t.occurrence_month === tx.occurrence_month);
+      const tx = r as unknown as { recurrence_source_id?: string | null; occurrence_month?: string | null; subscription_id?: string | null; date?: string };
+      const dup = table === 'transactions' && (
+        (tx.recurrence_source_id && this.data.transactions.some((t) => t.recurrence_source_id === tx.recurrence_source_id && t.occurrence_month === tx.occurrence_month)) ||
+        (tx.subscription_id && this.data.transactions.some((t) => t.subscription_id === tx.subscription_id && t.date === tx.date)));
       if (!dup) ok.push(r);
     }
     return this.insert(table, ok);

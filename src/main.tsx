@@ -11,6 +11,15 @@ import './index.css';
 // GitHub Pages alt yolda çalışır ve yenilemede 404 vermemesi için # tabanlı yönlendirme kullanır
 const Router = isArtifact ? MemoryRouter : isPages ? HashRouter : BrowserRouter;
 
+// Yeni sürüm yayınlandığında açık kalan eski sayfa, silinmiş dosyaları ister: bir kez yenile
+window.addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem('mlf-reloaded') === '1') return;
+  e.preventDefault();
+  sessionStorage.setItem('mlf-reloaded', '1');
+  location.reload();
+});
+window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('mlf-reloaded'), 10000));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Router>

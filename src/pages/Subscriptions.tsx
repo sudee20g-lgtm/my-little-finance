@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, Loader2, Pencil, Plus, Repeat, Trash2 } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Loader2, Pencil, Plus, Repeat, Trash2 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { monthlySubscriptionTotal } from '../lib/analytics';
 import { diffDays, formatDate, todayISO } from '../lib/dates';
-import { FREQUENCIES, PALETTE, PAYMENT_METHODS } from '../lib/defaults';
+import { cardsOf, FREQUENCIES, PALETTE, PAYMENT_METHODS, paymentLabel, paymentValue } from '../lib/defaults';
 import type { Frequency, PaymentMethod, Subscription } from '../lib/types';
 import { useMoney } from '../components/hooks';
 import { Card, ConfirmDialog, EmptyState, Field, Modal, MoneyInput, PageHeader, Toggle, cx } from '../components/ui';
@@ -14,9 +14,9 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
   const [amount, setAmount] = useState<number | null>(null);
   const [frequency, setFrequency] = useState<Frequency>('monthly');
   const [start, setStart] = useState(todayISO());
-  const [next, setNext] = useState(todayISO());
   const [categoryId, setCategoryId] = useState<string>('');
-  const [payment, setPayment] = useState<PaymentMethod>('credit_card');
+  const [payment, setPayment] = useState<string>('credit_card');
+  const cards = cardsOf(data.settings);
   const [color, setColor] = useState(PALETTE[0]);
   const [active, setActive] = useState(true);
   const [err, setErr] = useState<Record<string, string>>({});
@@ -26,8 +26,8 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
     if (!open) return;
     const def = data.categories.find((c) => c.kind === 'expense' && c.name === 'Abonelikler')?.id ?? '';
     setName(editing?.name ?? ''); setAmount(editing?.amount ?? null); setFrequency(editing?.frequency ?? 'monthly');
-    setStart(editing?.start_date ?? todayISO()); setNext(editing?.next_payment_date ?? todayISO());
-    setCategoryId(editing?.category_id ?? def); setPayment(editing?.payment_method ?? 'credit_card');
+    setStart(editing?.start_date ?? todayISO());
+    setCategoryId(editing?.category_id ?? def); setPayment(editing ? paymentValue(editing) || 'credit_card' : 'credit_card');
     setColor(editing?.color ?? PALETTE[0]); setActive(editing?.active ?? true); setErr({});
   }, [open, editing, data.categories]);
 
@@ -36,12 +36,13 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
     const er: Record<string, string> = {};
     if (!name.trim()) er.name = 'Aboneliğe bir isim ver.';
     if (!amount) er.amount = 'Ücreti gir.';
-    if (next < start) er.next = 'Sonraki ödeme, başlangıçtan önce olamaz.';
     setErr(er);
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      const payload = { name: name.trim(), amount: amount!, frequency, start_date: start, next_payment_date: next, category_id: categoryId || null, payment_method: payment, color, active };
+      const card = cards.find((c) => `card:${c.id}` === payment);
+      const payload = { name: name.trim(), amount: amount!, frequency, start_date: start, next_payment_date: editing?.next_payment_date ?? start,
+        category_id: categoryId || null, payment_method: card ? card.kind : (payment as PaymentMethod), card_id: card?.id ?? null, color, active };
       if (editing) await updateSubscription(editing.id, payload); else await addSubscription(payload);
       onClose();
     } catch { /* toast */ } finally { setBusy(false); }
@@ -60,12 +61,15 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
           </select>
         </Field>
         <Field label="Ödeme yöntemi">
-          <select className="input" value={payment} onChange={(e) => setPayment(e.target.value as PaymentMethod)}>
-            {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
+            {cards.length > 0 && <optgroup label="Kartlarım">{cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}</optgroup>}
+            <optgroup label="Diğer yöntemler">{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</optgroup>
           </select>
         </Field>
-        <Field label="İlk ödeme tarihi"><input type="date" className="input" value={start} onChange={(e) => { setStart(e.target.value); if (!editing) setNext(e.target.value); }} /></Field>
-        <Field label="Sonraki ödeme tarihi" error={err.next}><input type="date" className="input" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+        <Field label="İlk ödeme tarihi" className="sm:col-span-2"
+          hint="Bu tarihten itibaren her ödeme günü, tutar giderlerine otomatik eklenir. Geçmiş tarih seçersen o günden bugüne kadarki ödemeler de eklenir.">
+          <input type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
+        </Field>
         <Field label="Kategori">
           <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">Kategorisiz</option>
@@ -91,16 +95,17 @@ function SubForm({ open, onClose, editing }: { open: boolean; onClose(): void; e
 }
 
 export default function Subscriptions() {
-  const { data, updateSubscription, deleteSubscription, markSubscriptionPaid } = useFinance();
+  const { data, updateSubscription, deleteSubscription } = useFinance();
   const money = useMoney();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
   const [deleting, setDeleting] = useState<Subscription | null>(null);
-  const [paying, setPaying] = useState<string | null>(null);
 
   const subs = useMemo(() => [...data.subscriptions].sort((a, b) => Number(b.active) - Number(a.active) || a.next_payment_date.localeCompare(b.next_payment_date)), [data.subscriptions]);
   const monthly = monthlySubscriptionTotal(data);
   const today = todayISO();
+  const paidCount = (id: string) => data.transactions.filter((t) => t.subscription_id === id).length;
+  const paidTotal = (id: string) => data.transactions.filter((t) => t.subscription_id === id).reduce((a, t) => a + t.amount, 0);
   const upcoming = subs.filter((s) => s.active && diffDays(s.next_payment_date, today) <= 7);
 
   return (
@@ -129,8 +134,13 @@ export default function Subscriptions() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{s.name}</p>
+                    {paidCount(s.id) > 0 && (
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[#5d7a62]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />{paidCount(s.id)} ödeme giderlere eklendi · toplam {money(paidTotal(s.id))}
+                      </p>
+                    )}
                     <p className="text-xs text-muted">
-                      {FREQUENCIES[s.frequency].label} · {s.payment_method ? PAYMENT_METHODS[s.payment_method] : ''} · başlangıç {formatDate(s.start_date)}
+                      {FREQUENCIES[s.frequency].label} · {paymentLabel(s, cardsOf(data.settings))} · başlangıç {formatDate(s.start_date)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -140,18 +150,11 @@ export default function Subscriptions() {
                   <div className="w-full sm:w-44 sm:text-right">
                     {s.active ? (
                       <p className={cx('inline-flex items-center gap-1 text-xs', d < 0 ? 'text-[#a7683a]' : d <= 3 ? 'font-semibold text-burgundy' : 'text-muted')}>
-                        <CalendarClock className="h-3.5 w-3.5" />{formatDate(s.next_payment_date)} · {d < 0 ? `${-d} gün geçti` : d === 0 ? 'bugün' : `${d} gün sonra`}
+                        <CalendarClock className="h-3.5 w-3.5" />sonraki: {formatDate(s.next_payment_date)} · {d <= 0 ? 'bugün' : `${d} gün sonra`}
                       </p>
                     ) : <span className="chip bg-blush text-muted">Pasif</span>}
                   </div>
                   <div className="flex items-center gap-1">
-                    {s.active && (
-                      <button className="btn-soft px-2.5 py-1.5 text-xs" disabled={paying === s.id || s.next_payment_date > today}
-                        title={s.next_payment_date > today ? 'Ödeme tarihi geldiğinde işaretleyebilirsin' : 'Gider olarak kaydet ve sonraki tarihe geç'}
-                        onClick={async () => { setPaying(s.id); try { await markSubscriptionPaid(s.id); } catch { /* toast */ } finally { setPaying(null); } }}>
-                        {paying === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Ödendi
-                      </button>
-                    )}
                     <Toggle checked={s.active} onChange={(v) => updateSubscription(s.id, { active: v }).catch(() => undefined)} label="Aktif" />
                     <button className="icon-btn h-8 w-8" onClick={() => { setEditing(s); setFormOpen(true); }} aria-label="Düzenle"><Pencil className="h-3.5 w-3.5" /></button>
                     <button className="icon-btn h-8 w-8 hover:text-danger" onClick={() => setDeleting(s)} aria-label="Sil"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -161,7 +164,7 @@ export default function Subscriptions() {
             })}
           </div>
         )}
-        {subs.length > 0 && <p className="mt-4 text-xs text-muted">“Ödendi” ile ödeme giderlerine eklenir ve bir sonraki ödeme tarihi otomatik ilerler. Aynı ödeme iki kez kaydedilmez.</p>}
+        {subs.length > 0 && <p className="mt-4 text-xs text-muted">Her ödeme günü geldiğinde tutar giderlerine otomatik eklenir ve sonraki ödeme tarihi ilerler. Aynı ödeme iki kez kaydedilmez; bir ödemeyi giderlerden silersen geri eklenmez. Aboneliği pasif yaptığında ödeme eklenmez.</p>}
       </Card>
 
       <SubForm open={formOpen} editing={editing} onClose={() => setFormOpen(false)} />

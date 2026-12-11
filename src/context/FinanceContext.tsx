@@ -81,6 +81,56 @@ function pendingRecurrences(s: Snapshot) {
   return { rows, sourceUpdates };
 }
 
+/** Bir aboneliğin ödeme günleri: başlangıçtan itibaren sıklığa göre (ayın günü korunur). */
+export function subscriptionDueDate(sub: Subscription, k: number) {
+  const f = FREQUENCIES[sub.frequency];
+  return f.days ? addDays(sub.start_date, f.days * k) : addMonthsToDate(sub.start_date, f.months! * k, parseISO(sub.start_date).getDate());
+}
+
+/**
+ * Aktif aboneliklerin günü gelmiş ama henüz giderlere eklenmemiş ödemelerini üretir.
+ * paid_until imleci sayesinde silinen bir ödeme tekrar oluşturulmaz; abonelik+tarih
+ * benzersizliği de aynı ödemenin iki kez kaydedilmesini engeller.
+ */
+function pendingSubscriptionPayments(s: Snapshot) {
+  const today = todayISO();
+  const rows: Transaction[] = [];
+  const updates: Array<{ id: string; patch: Partial<Subscription> }> = [];
+  for (const sub of s.subscriptions) {
+    let k = 0;
+    let due = subscriptionDueDate(sub, 0);
+    let last: string | null = null;
+    for (; due <= today && k < 600; due = subscriptionDueDate(sub, ++k)) {
+      last = due;
+      if (!sub.active || (sub.paid_until && due <= sub.paid_until)) continue;
+      if (s.transactions.some((t) => t.subscription_id === sub.id && t.date === due)) continue;
+      rows.push({
+        id: newId(), type: 'expense', title: sub.name, amount: sub.amount, category_id: sub.category_id,
+        date: due, payment_method: sub.payment_method, card_id: sub.card_id ?? null, spending_type: 'essential',
+        description: `${FREQUENCIES[sub.frequency].label} abonelik ödemesi`, note: null, is_recurring: false,
+        recurring_last_month: null, recurrence_source_id: null, occurrence_month: null, subscription_id: sub.id,
+      });
+    }
+    const patch: Partial<Subscription> = {};
+    if (due !== sub.next_payment_date) patch.next_payment_date = due;
+    if (sub.active && last && last !== sub.paid_until && (!sub.paid_until || last > sub.paid_until)) patch.paid_until = last;
+    if (Object.keys(patch).length) updates.push({ id: sub.id, patch });
+  }
+  return { rows, updates };
+}
+
+async function syncSubscriptions(backend: Backend, snap: Snapshot): Promise<Snapshot> {
+  const { rows, updates } = pendingSubscriptionPayments(snap);
+  if (!rows.length && !updates.length) return snap;
+  const inserted = rows.length ? await backend.insertIgnoreDuplicates('transactions', rows) : [];
+  for (const u of updates) await backend.update('subscriptions', u.id, u.patch);
+  return {
+    ...snap,
+    transactions: [...inserted, ...snap.transactions],
+    subscriptions: snap.subscriptions.map((x) => ({ ...x, ...(updates.find((u) => u.id === x.id)?.patch ?? {}) })),
+  };
+}
+
 export function FinanceProvider({ children, fallback }: { children: ReactNode; fallback: (state: { error?: string; retry(): void }) => ReactNode }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -123,6 +173,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
             }),
           };
         }
+        snap = await syncSubscriptions(backend, snap);
         if (!cancelled) setData(snap);
       } catch (e) {
         if (!cancelled) setError((e as Error).message);
@@ -304,14 +355,23 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
       }, 'Hareket silindi'),
 
       addSubscription: (sub) => run(async (b) => {
-        const row: Subscription = { ...sub, id: newId() };
+        const row: Subscription = { ...sub, id: newId(), paid_until: null };
         await b.insert('subscriptions', [row]);
-        set((s) => ({ ...s, subscriptions: [...s.subscriptions, row] }));
+        const snap = await syncSubscriptions(b, { ...dataRef.current!, subscriptions: [...dataRef.current!.subscriptions, row] });
+        set(() => snap);
       }, 'Abonelik eklendi'),
 
       updateSubscription: (id, patch) => run(async (b) => {
-        await b.update('subscriptions', id, patch);
-        set((s) => ({ ...s, subscriptions: s.subscriptions.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+        const prev = dataRef.current!.subscriptions.find((x) => x.id === id)!;
+        const full: Partial<Subscription> = { ...patch };
+        // Takvim değiştiyse ödemeler yeni takvime göre yeniden taranır (aynı tarih iki kez eklenmez)
+        if ((patch.start_date && patch.start_date !== prev.start_date) || (patch.frequency && patch.frequency !== prev.frequency)) full.paid_until = null;
+        // Duraklatılıp yeniden açılan abonelikte aradaki dönem için ödeme üretilmez
+        else if (patch.active && !prev.active) full.paid_until = todayISO();
+        await b.update('subscriptions', id, full);
+        const base = { ...dataRef.current!, subscriptions: dataRef.current!.subscriptions.map((x) => (x.id === id ? { ...x, ...full } : x)) };
+        const snap = await syncSubscriptions(b, base);
+        set(() => snap);
       }, 'Abonelik güncellendi'),
 
       deleteSubscription: (id) => run(async (b) => {
