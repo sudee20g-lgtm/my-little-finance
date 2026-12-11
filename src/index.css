@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root, [data-theme='light'] {
+  --burgundy: 128 15 53;
+  --burgundy-dark: 91 16 42;
+  --soft-pink: 244 220 229;
+  --blush: 249 235 239;
+  --cream: 255 249 245;
+  --canvas: 250 247 245;
+  --surface: 255 255 255;
+  --ink: 56 42 48;
+  --muted: 150 134 140;
+  --line: 238 226 230;
+  --sage: 145 169 149;
+  --peach: 233 182 141;
+  --danger: 176 64 82;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --burgundy: 226 122 156;
+  --burgundy-dark: 240 170 194;
+  --soft-pink: 82 38 55;
+  --blush: 58 30 42;
+  --cream: 44 28 36;
+  --canvas: 30 21 26;
+  --surface: 40 28 34;
+  --ink: 244 232 237;
+  --muted: 178 154 164;
+  --line: 72 50 60;
+  --sage: 155 186 160;
+  --peach: 236 190 150;
+  --danger: 236 120 138;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-canvas text-ink font-sans antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: rgb(var(--soft-pink)); }
+  input[type='date']::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+  [data-theme='dark'] input[type='date']::-webkit-calendar-picker-indicator { filter: invert(1); }
+}
+
+@layer components {
+  .card { @apply rounded-xl2 border border-line bg-surface shadow-soft; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lift; }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70
+      outline-none transition focus:border-burgundy/50 focus:ring-4 focus:ring-burgundy/10;
+  }
+  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
+      active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply btn bg-burgundy text-white shadow-sm hover:bg-burgundy-dark; }
+  [data-theme='dark'] .btn-primary { @apply text-canvas; }
+  .btn-soft { @apply btn bg-blush text-burgundy hover:bg-soft; }
+  .btn-ghost { @apply btn text-ink hover:bg-blush; }
+  .btn-outline { @apply btn border border-line bg-surface text-ink hover:border-burgundy/40 hover:text-burgundy; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .icon-btn { @apply inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-blush hover:text-burgundy; }
+}
+
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 8px; }
+
+.recharts-tooltip-wrapper { outline: none; }
+.recharts-surface:focus { outline: none; }
+
+.confetti {
+  position: fixed; bottom: -20px; width: 10px; height: 14px; border-radius: 2px;
+  animation: float var(--dur, 3s) ease-in forwards;
+}
+@keyframes float {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(-110vh) rotate(720deg); opacity: 0; }
+}
