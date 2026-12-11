@@ -62,3 +62,10 @@ bir kullanıcıya ait kategori/hedef/aboneliğe referans vermesini engeller.
 | `npm run dev` | Geliştirme sunucusu |
 | `npm run build` | Tür denetimi + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü önizle |
+
+## Yayına alma (Vercel)
+
+1. [vercel.com](https://vercel.com) üzerinde GitHub hesabınla giriş yap → **Add New… → Project** → `my-little-finance` reposunu içe aktar.
+2. Ayarlar `vercel.json` dosyasından otomatik gelir (Vite, `npm run build`, `dist`). Sayfa yenilemelerinde rotalar `index.html`'e yönlenir.
+3. Supabase kullanacaksan **Environment Variables** bölümüne `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` ekle. Eklemezsen site demo modunda açılır.
+4. **Deploy**. Sonraki her `git push` otomatik olarak yeniden yayınlanır.
