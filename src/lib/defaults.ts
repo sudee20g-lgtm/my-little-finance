@@ -47,6 +47,26 @@ export const DEFAULT_SETTINGS: UserSettings = {
   notifications: DEFAULT_NOTIFICATIONS,
 };
 
+import type { PaymentCard } from './types';
+
+/** Kayıtlı kart listesi; kullanıcı hiç düzenlemediyse başlangıç kartları. */
+export const DEFAULT_CARDS: PaymentCard[] = [
+  { id: 'card-ziraat', name: 'Ziraat Bankası Kartı', kind: 'debit_card' },
+  { id: 'card-isbank-kredi', name: 'İş Bankası Kredi Kartı', kind: 'credit_card' },
+  { id: 'card-isbank-banka', name: 'İş Bankası Banka Kartı', kind: 'debit_card' },
+];
+export const cardsOf = (s: { cards?: PaymentCard[] }) => s.cards ?? DEFAULT_CARDS;
+
+/** Ödeme seçimi: genel yöntem ya da "card:<id>" */
+export function paymentValue(t: { payment_method: string | null; card_id?: string | null }) {
+  return t.card_id ? `card:${t.card_id}` : t.payment_method ?? '';
+}
+export function paymentLabel(t: { payment_method: PaymentMethod | null; card_id?: string | null }, cards: PaymentCard[]) {
+  const c = t.card_id ? cards.find((x) => x.id === t.card_id) : null;
+  if (c) return c.name;
+  return t.payment_method ? PAYMENT_METHODS[t.payment_method] : '';
+}
+
 export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
   cash: 'Nakit',
   credit_card: 'Kredi kartı',

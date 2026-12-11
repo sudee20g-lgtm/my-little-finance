@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { formatDate } from './dates';
-import { PAYMENT_METHODS, SPENDING_TYPES } from './defaults';
+import { cardsOf, paymentLabel, SPENDING_TYPES } from './defaults';
 import { formatMoney } from './money';
-import type { Category, Currency, Snapshot, Transaction } from './types';
+import type { Category, Currency, Snapshot, Transaction, PaymentCard } from './types';
 import { isArtifact, useCapability, type DownloadsCap } from './runtime';
 
 async function download(blob: Blob, filename: string) {
@@ -29,7 +29,7 @@ async function download(blob: Blob, filename: string) {
 /** Kuruşu "1250,50" biçiminde ondalık metne çevirir (CSV için). */
 const decimal = (k: number) => `${k < 0 ? '-' : ''}${Math.trunc(Math.abs(k) / 100)},${String(Math.abs(k) % 100).padStart(2, '0')}`;
 
-function txRows(txs: Transaction[], categories: Category[]) {
+function txRows(txs: Transaction[], categories: Category[], cards: PaymentCard[] = []) {
   const cat = (id: string | null) => categories.find((c) => c.id === id)?.name ?? '';
   return txs.map((t) => ({
     Tarih: formatDate(t.date),
@@ -37,7 +37,7 @@ function txRows(txs: Transaction[], categories: Category[]) {
     'İşlem adı': t.title,
     Kategori: cat(t.category_id),
     Tutar: t.amount,
-    'Ödeme yöntemi': t.payment_method ? PAYMENT_METHODS[t.payment_method] : '',
+    'Ödeme yöntemi': paymentLabel(t, cards),
     'Harcama türü': t.spending_type ? SPENDING_TYPES[t.spending_type].label : '',
     Açıklama: t.description ?? '',
     Not: t.note ?? '',
@@ -45,8 +45,8 @@ function txRows(txs: Transaction[], categories: Category[]) {
   }));
 }
 
-export async function exportCSV(txs: Transaction[], categories: Category[], filename = 'islemler.csv') {
-  const rows = txRows(txs, categories);
+export async function exportCSV(txs: Transaction[], categories: Category[], filename = 'islemler.csv', cards: PaymentCard[] = []) {
+  const rows = txRows(txs, categories, cards);
   const headers = Object.keys(rows[0] ?? { Tarih: '' });
   const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = [headers.join(';'), ...rows.map((r) => headers.map((h) => {
@@ -72,7 +72,7 @@ export async function exportXLSX(s: Snapshot, txs: Transaction[], filename = 'my
   const moneyFmt = '#,##0.00 "₺"';
 
   const ws = wb.addWorksheet('İşlemler');
-  const rows = txRows(txs, s.categories);
+  const rows = txRows(txs, s.categories, cardsOf(s.settings));
   ws.columns = Object.keys(rows[0] ?? { Tarih: '' }).map((k) => ({ header: k, key: k, width: k === 'İşlem adı' || k === 'Açıklama' || k === 'Not' ? 32 : 16 }));
   rows.forEach((r) => ws.addRow({ ...r, Tutar: r.Tutar / 100 }));
   ws.getColumn('Tutar').numFmt = moneyFmt;

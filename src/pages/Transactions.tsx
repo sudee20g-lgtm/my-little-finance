@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowUpDown, Download, FileSpreadsheet, FileText, Filter, Loader2, Plus, Search, X } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { PAYMENT_METHODS, SPENDING_TYPES } from '../lib/defaults';
+import { cardsOf, PAYMENT_METHODS, paymentValue, SPENDING_TYPES } from '../lib/defaults';
 import { exportCSV, exportPDF, exportXLSX } from '../lib/export';
 import { useMoney } from '../components/hooks';
 import { Card, EmptyState, Field, MoneyInput, PageHeader, cx } from '../components/ui';
@@ -10,7 +10,7 @@ import { TransactionList } from '../components/TransactionList';
 import { TransactionFormModal } from '../components/TransactionForm';
 import { TransactionsDoc } from '../components/PdfDocuments';
 import { useToast } from '../components/Toast';
-import type { PaymentMethod, SpendingType, TxType } from '../lib/types';
+import type { SpendingType, TxType } from '../lib/types';
 import { formatDate, todayISO } from '../lib/dates';
 
 type Sort = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'title';
@@ -27,7 +27,7 @@ export default function Transactions() {
   const [to, setTo] = useState(params.get('bitis') ?? '');
   const [min, setMin] = useState<number | null>(null);
   const [max, setMax] = useState<number | null>(null);
-  const [payment, setPayment] = useState<'' | PaymentMethod>('');
+  const [payment, setPayment] = useState<string>('');
   const [spending, setSpending] = useState<'' | SpendingType>('');
   const [sort, setSort] = useState<Sort>('date-desc');
   const [showFilters, setShowFilters] = useState(!!(params.get('kategori') || params.get('baslangic')));
@@ -42,7 +42,7 @@ export default function Transactions() {
       (!category || t.category_id === category) &&
       (!from || t.date >= from) && (!to || t.date <= to) &&
       (min == null || t.amount >= min) && (max == null || t.amount <= max) &&
-      (!payment || t.payment_method === payment) &&
+      (!payment || paymentValue(t) === payment || (!t.card_id && t.payment_method === payment)) &&
       (!spending || t.spending_type === spending));
     const cmp: Record<Sort, (a: typeof list[0], b: typeof list[0]) => number> = {
       'date-desc': (a, b) => b.date.localeCompare(a.date),
@@ -65,7 +65,7 @@ export default function Transactions() {
     setExporting(kind);
     try {
       const stamp = todayISO();
-      if (kind === 'csv') await exportCSV(filtered, data.categories, `islemler-${stamp}.csv`);
+      if (kind === 'csv') await exportCSV(filtered, data.categories, `islemler-${stamp}.csv`, cardsOf(data.settings));
       if (kind === 'xlsx') await exportXLSX(data, filtered, `islemler-${stamp}.xlsx`);
       if (kind === 'pdf') {
         const sub = from || to ? `${from ? formatDate(from) : '…'} – ${to ? formatDate(to) : '…'}` : 'Tüm tarihler';
@@ -131,8 +131,9 @@ export default function Transactions() {
             <Field label="En az tutar"><MoneyInput value={min} onChange={setMin} currency={data.settings.currency} /></Field>
             <Field label="En çok tutar"><MoneyInput value={max} onChange={setMax} currency={data.settings.currency} /></Field>
             <Field label="Ödeme yöntemi">
-              <select className="input" value={payment} onChange={(e) => setPayment(e.target.value as PaymentMethod | '')}>
+              <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
                 <option value="">Tümü</option>
+                {cardsOf(data.settings).map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}
                 {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </Field>

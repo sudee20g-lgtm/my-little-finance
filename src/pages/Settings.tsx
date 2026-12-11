@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  Bell, Camera, Database, Download, FileSpreadsheet, FileText, KeyRound, Loader2, LogOut, Moon, Palette, Pencil, Plus, ShieldCheck,
+  Bell, Camera, CreditCard, Database, Download, FileSpreadsheet, FileText, KeyRound, Loader2, LogOut, Moon, Palette, Pencil, Plus, ShieldCheck,
   Sun, Tags, Trash2, Upload, User, Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,8 @@ import type { Category, Currency, NotificationPrefs, Snapshot, TxType } from '..
 import { Card, CategoryBadge, ConfirmDialog, Field, PageHeader, Segmented, Toggle, cx, resizeImage } from '../components/ui';
 import { Avatar } from '../components/Layout';
 import { CategoryFormModal } from '../components/CategoryForm';
+import { cardsOf } from '../lib/defaults';
+import type { PaymentCard } from '../lib/types';
 import { TransactionsDoc } from '../components/PdfDocuments';
 import { useToast } from '../components/Toast';
 
@@ -63,7 +65,7 @@ export default function SettingsPage() {
     const stamp = todayISO();
     const txs = [...data.transactions].sort((a, b) => b.date.localeCompare(a.date));
     try {
-      if (kind === 'csv') await exportCSV(txs, data.categories, `my-little-finance-${stamp}.csv`);
+      if (kind === 'csv') await exportCSV(txs, data.categories, `my-little-finance-${stamp}.csv`, cardsOf(data.settings));
       if (kind === 'xlsx') await exportXLSX(data, txs, `my-little-finance-${stamp}.xlsx`);
       if (kind === 'pdf') await exportPDF(<TransactionsDoc txs={txs} currency={s.currency} categories={data.categories} subtitle={`Tüm işlemler · ${txs.length} kayıt`} />, `my-little-finance-${stamp}.pdf`);
       if (kind === 'json') await exportJSON(data, `my-little-finance-yedek-${stamp}.json`);
@@ -108,7 +110,7 @@ export default function SettingsPage() {
             <Field label="Profil adı" className="flex-1"><input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></Field>
             <button className="btn-primary" disabled={savingName || name.trim() === s.display_name}>{savingName && <Loader2 className="h-4 w-4 animate-spin" />}Kaydet</button>
           </form>
-          {!demo && <p className="mt-3 text-xs text-muted">E-posta: {user?.email}</p>}
+          {!demo && user?.email && <p className="mt-3 text-xs text-muted">E-posta: {user.email}</p>}
         </Section>
 
         <Section icon={Palette} title="Görünüm ve tercihler">
@@ -148,6 +150,8 @@ export default function SettingsPage() {
             ))}
           </div>
         </Section>
+
+        <CardsSection />
 
         <Section id="kategoriler" icon={Tags} title="Kategori yönetimi">
           <div className="mb-4 flex items-center justify-between">
@@ -239,5 +243,59 @@ export default function SettingsPage() {
         message={`Yedekte ${confirmRestore?.transactions.length ?? 0} işlem, ${confirmRestore?.savings_goals?.length ?? 0} hedef ve ${confirmRestore?.subscriptions?.length ?? 0} abonelik var. Bunlar mevcut verilerine eklenecek. Devam edilsin mi?`}
         onConfirm={async () => { await restoreBackup(confirmRestore!); }} />
     </div>
+  );
+}
+
+/** Kartlarım: harcama eklerken ödeme yöntemi olarak seçilebilen kartlar */
+function CardsSection() {
+  const { data, saveSettings } = useFinance();
+  const toast = useToast();
+  const cards = cardsOf(data.settings);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<PaymentCard['kind']>('credit_card');
+  const [busy, setBusy] = useState(false);
+  const used = (id: string) => data.transactions.filter((t) => t.card_id === id).length;
+
+  const save = async (next: PaymentCard[]) => {
+    setBusy(true);
+    try { await saveSettings({ cards: next }); } catch (e) { toast.show((e as Error).message, 'error'); } finally { setBusy(false); }
+  };
+
+  return (
+    <Section icon={CreditCard} title="Kartlarım" subtitle="Harcama eklerken ödeme yöntemi olarak bu kartlardan birini seçebilirsin">
+      <div className="-mx-2 divide-y divide-line/70">
+        {cards.length === 0 && <p className="px-2 py-3 text-sm text-muted">Henüz kart eklemedin.</p>}
+        {cards.map((c) => (
+          <div key={c.id} className="flex items-center gap-3 px-2 py-2">
+            <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg', c.kind === 'credit_card' ? 'bg-burgundy text-white' : 'bg-blush text-burgundy')}>
+              <CreditCard className="h-4 w-4" />
+            </span>
+            <div className="flex-1">
+              <p className="text-sm font-medium">{c.name}</p>
+              <p className="text-xs text-muted">{c.kind === 'credit_card' ? 'Kredi kartı' : 'Banka kartı'} · {used(c.id)} işlem</p>
+            </div>
+            <button className="icon-btn h-8 w-8 hover:text-danger" disabled={busy} aria-label={`${c.name} kartını kaldır`}
+              title={used(c.id) ? 'Bu kartla yapılan işlemler silinmez; yalnızca kart listeden kalkar.' : 'Kartı kaldır'}
+              onClick={() => save(cards.filter((x) => x.id !== c.id))}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={async (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        await save([...cards, { id: 'card-' + Date.now().toString(36), name: name.trim(), kind }]);
+        setName('');
+      }}>
+        <Field label="Kart adı" className="min-w-40 flex-1"><input className="input" value={name} maxLength={40} placeholder="ör. Garanti Bonus" onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Türü">
+          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as PaymentCard['kind'])}>
+            <option value="credit_card">Kredi kartı</option><option value="debit_card">Banka kartı</option>
+          </select>
+        </Field>
+        <button className="btn-primary" disabled={busy || !name.trim()}><Plus className="h-4 w-4" />Ekle</button>
+      </form>
+    </Section>
   );
 }

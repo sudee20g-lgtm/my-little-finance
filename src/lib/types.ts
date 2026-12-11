@@ -34,6 +34,8 @@ export interface Transaction {
   recurrence_source_id: string | null;
   occurrence_month: string | null;
   subscription_id: string | null;
+  /** Kartla ödendiyse hangi kart (Ayarlar → Kartlarım) */
+  card_id?: string | null;
   created_at?: string;
 }
 
@@ -99,6 +101,13 @@ export interface UserSettings {
   theme: Theme;
   month_start_day: number;
   notifications: NotificationPrefs;
+  cards?: PaymentCard[];
+}
+
+export interface PaymentCard {
+  id: string;
+  name: string;
+  kind: 'credit_card' | 'debit_card';
 }
 
 export interface Snapshot {

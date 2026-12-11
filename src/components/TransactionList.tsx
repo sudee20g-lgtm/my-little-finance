@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatDate } from '../lib/dates';
-import { PAYMENT_METHODS, SPENDING_TYPES } from '../lib/defaults';
+import { cardsOf, paymentLabel, SPENDING_TYPES } from '../lib/defaults';
 import type { Transaction } from '../lib/types';
 import { useCategory, useMoney } from './hooks';
 import { CategoryBadge, ConfirmDialog, cx } from './ui';
@@ -11,6 +11,7 @@ import { TransactionFormModal } from './TransactionForm';
 export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transaction; onEdit?(): void; onDelete?(): void; compact?: boolean }) {
   const money = useMoney();
   const cat = useCategory()(t.category_id);
+  const { data } = useFinance();
   return (
     <div className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-cream sm:px-3">
       <CategoryBadge category={cat} />
@@ -21,7 +22,7 @@ export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transactio
         </p>
         <p className="truncate text-xs text-muted">
           {cat?.name ?? 'Kategorisiz'} · {formatDate(t.date)}
-          {!compact && t.payment_method && <> · {PAYMENT_METHODS[t.payment_method]}</>}
+          {!compact && t.payment_method && <> · {paymentLabel(t, cardsOf(data.settings))}</>}
           {!compact && t.spending_type && <> · {SPENDING_TYPES[t.spending_type].label}</>}
         </p>
         {!compact && t.note && (

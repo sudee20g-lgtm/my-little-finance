@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Repeat, Heart } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { PAYMENT_METHODS, SPENDING_TYPES } from '../lib/defaults';
+import { cardsOf, PAYMENT_METHODS, paymentValue, SPENDING_TYPES } from '../lib/defaults';
 import { todayISO } from '../lib/dates';
 import type { PaymentMethod, SpendingType, Transaction, TxType } from '../lib/types';
 import { CategoryIcon, cx, Field, Modal, MoneyInput, Toggle } from './ui';
@@ -22,7 +22,7 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
   const [amount, setAmount] = useState<number | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [date, setDate] = useState(todayISO());
-  const [payment, setPayment] = useState<PaymentMethod>('debit_card');
+  const [payment, setPayment] = useState<string>('debit_card');
   const [spendingType, setSpendingType] = useState<SpendingType>('essential');
   const [description, setDescription] = useState('');
   const [note, setNote] = useState('');
@@ -40,7 +40,7 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
     setAmount(t?.amount ?? null);
     setCategoryId(t?.category_id ?? null);
     setDate(t?.date ?? defaultDate ?? todayISO());
-    setPayment(t?.payment_method ?? (initialType === 'income' ? 'transfer' : 'debit_card'));
+    setPayment(t ? paymentValue(t) || 'debit_card' : (initialType === 'income' ? 'transfer' : 'debit_card'));
     setSpendingType(t?.spending_type ?? 'essential');
     setDescription(t?.description ?? '');
     setNote(t?.note ?? '');
@@ -49,6 +49,7 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
     setErrors({});
   }, [open, editing, initialType, defaultDate, data.savings_contributions]);
 
+  const cards = cardsOf(data.settings);
   const categories = useMemo(() => data.categories.filter((c) => c.kind === type).sort((a, b) => a.sort_order - b.sort_order), [data.categories, type]);
   const isGenerated = !!editing?.recurrence_source_id;
 
@@ -60,10 +61,16 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
     if (!categoryId) errs.category = 'Bir kategori seç.';
     if (!date) errs.date = 'Tarih seç.';
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length) {
+      // Uyarı görünmeyen bir yerde kalmasın
+      setTimeout(() => document.querySelector('#tx-form [data-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+      return;
+    }
+    const card = payment.startsWith('card:') ? cards.find((c) => `card:${c.id}` === payment) : undefined;
     const payload = {
       type, title: title.trim(), amount: amount!, category_id: categoryId, date,
-      payment_method: payment,
+      payment_method: card ? card.kind : (payment as PaymentMethod),
+      card_id: card ? card.id : null,
       spending_type: type === 'expense' ? spendingType : null,
       description: description.trim() || null,
       note: note.trim() || null,
@@ -131,15 +138,22 @@ export function TransactionFormModal({ open, onClose, type: initialType, editing
                 </button>
               ))}
             </div>
-            {errors.category && <span className="mt-1 block text-xs text-danger">{errors.category}</span>}
+            {errors.category && <span data-error className="mt-1 block text-xs text-danger">{errors.category}</span>}
           </div>
 
           <Field label="Tarih" error={errors.date}>
             <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Field label="Ödeme yöntemi">
-            <select className="input" value={payment} onChange={(e) => setPayment(e.target.value as PaymentMethod)}>
-              {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
+              {cards.length > 0 && (
+                <optgroup label="Kartlarım">
+                  {cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.name}</option>)}
+                </optgroup>
+              )}
+              <optgroup label="Diğer yöntemler">
+                {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </optgroup>
             </select>
           </Field>
 

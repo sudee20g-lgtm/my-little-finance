@@ -71,7 +71,7 @@ export function Modal({ open, onClose, title, children, wide, footer }: {
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-[#2a1720]/40 backdrop-blur-[2px] animate-fade-up" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#2a1720]/40 backdrop-blur-[2px] animate-fade-up" />
       <div className={cx('relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-lift animate-fade-up sm:rounded-3xl',
         wide ? 'sm:max-w-2xl' : 'sm:max-w-lg')}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
@@ -109,7 +109,7 @@ export function Field({ label, children, hint, error, className }: { label: stri
     <label className={cx('block', className)}>
       <span className="label">{label}</span>
       {children}
-      {error ? <span className="mt-1 block text-xs text-danger">{error}</span> : hint ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
+      {error ? <span data-error className="mt-1 block text-xs text-danger">{error}</span> : hint ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
     </label>
   );
 }
