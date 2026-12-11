@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { LocalBackend } from '../lib/backend';
 import { todayISO } from '../lib/dates';
-import { isArtifact } from '../lib/runtime';
+import { isArtifact, isPages } from '../lib/runtime';
 import { exportCSV, exportJSON, exportPDF, exportXLSX } from '../lib/export';
 import type { Category, Currency, NotificationPrefs, Snapshot, TxType } from '../lib/types';
 import { Card, CategoryBadge, ConfirmDialog, Field, PageHeader, Segmented, Toggle, cx, resizeImage } from '../components/ui';
@@ -186,7 +186,7 @@ export default function SettingsPage() {
           </div>
           <p className="mt-3 text-xs text-muted">Geri yükleme mevcut verilerini silmez; yedekteki kayıtları hesabına ekler. Aynı isimli kategoriler birleştirilir.</p>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-            {!isArtifact && <button className="btn-ghost text-xs" disabled={sampleBusy} onClick={async () => { setSampleBusy(true); try { await loadSampleData(); } catch { /* toast */ } finally { setSampleBusy(false); } }}>
+            {!isArtifact && !isPages && <button className="btn-ghost text-xs" disabled={sampleBusy} onClick={async () => { setSampleBusy(true); try { await loadSampleData(); } catch { /* toast */ } finally { setSampleBusy(false); } }}>
               {sampleBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}Örnek verileri yükle
             </button>}
             {demo && <button className="btn-ghost text-xs" onClick={() => { LocalBackend.reset(); window.location.reload(); }}>Demo verisini sıfırla</button>}
@@ -194,7 +194,9 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={ShieldCheck} title="Hesap güvenliği">
-          {isArtifact ? (
+          {isPages ? (
+            <p className="text-sm text-muted">Bu sürümde verilerin yalnızca bu tarayıcıda, bu cihazda saklanır; başka bir cihazdan görünmez. Tarayıcı verilerini (çerezler ve site verileri) temizlersen kayıtların da silinir. Düzenli olarak “Yedek indir” ile yedek alman, başka bir cihaza geçerken de “Yedekten geri yükle”yi kullanman önerilir.</p>
+          ) : isArtifact ? (
             <p className="text-sm text-muted">Bu sayfaya Claude hesabınla giriş yapıyorsun; şifre ve oturum güvenliğin Claude hesabın üzerinden yönetilir. Verilerin yalnızca senin erişebildiğin özel bir alanda saklanır — sayfanın sahibi dahil kimse göremez.</p>
           ) : demo ? (
             <p className="text-sm text-muted">Demo modunda hesap yoktur. Supabase bağlantısı kurulduğunda e-posta ve şifreyle güvenli giriş, şifre değiştirme ve satır düzeyi güvenlik (RLS) etkinleşir.</p>

@@ -1,13 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildDefaultCategories, DEFAULT_SETTINGS } from './defaults';
 import type { Category, MonthlyBudget, RowOf, Snapshot, TableName, UserSettings } from './types';
-import { isArtifact } from './runtime';
+import { isArtifact, isPages } from './runtime';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabase: SupabaseClient | null = !isArtifact && url && key ? createClient(url, key) : null;
-export const isDemoMode = !supabase && !isArtifact;
+export const supabase: SupabaseClient | null = !isArtifact && !isPages && url && key ? createClient(url, key) : null;
+export const isDemoMode = !supabase && !isArtifact && !isPages;
 
 export const newId = () => crypto.randomUUID();
 
@@ -171,12 +171,16 @@ const LS_KEY = 'mlf-demo-v1';
 
 export class LocalBackend implements Backend {
   private data: Snapshot;
-  constructor(seed: () => Snapshot) {
-    const raw = localStorage.getItem(LS_KEY);
+  constructor(seed: () => Snapshot, private key = LS_KEY) {
+    const raw = localStorage.getItem(key);
     this.data = raw ? (JSON.parse(raw) as Snapshot) : seed();
     this.persist();
   }
-  private persist() { localStorage.setItem(LS_KEY, JSON.stringify(this.data)); }
+  private persist() {
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch {
+      throw new BackendError('Tarayıcı depolama alanı doldu. Büyük görselleri kaldırmayı ya da yedek alıp eski kayıtları silmeyi deneyebilirsin.');
+    }
+  }
   private delay() { return new Promise((r) => setTimeout(r, 60)); }
 
   async load() { await this.delay(); return structuredClone(this.data); }

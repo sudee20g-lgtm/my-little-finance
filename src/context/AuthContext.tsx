@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isDemoMode } from '../lib/backend';
-import { isArtifact, useCapability, type UserCap } from '../lib/runtime';
+import { isArtifact, isPages, useCapability, type UserCap } from '../lib/runtime';
 
 export interface AuthUser {
   id: string;
@@ -23,6 +23,7 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null);
 
 const DEMO_USER: AuthUser = { id: 'demo', email: 'demo@mylittlefinance.app', name: 'Misafir' };
+const LOCAL_USER: AuthUser = { id: 'local', email: '', name: 'Sude Çinay' };
 
 function translate(msg: string) {
   if (/invalid login credentials/i.test(msg)) return 'E-posta veya şifre hatalı.';
@@ -41,8 +42,8 @@ function toUser(s: Session | null): AuthUser | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(isDemoMode ? DEMO_USER : null);
-  const [loading, setLoading] = useState(!isDemoMode);
+  const [user, setUser] = useState<AuthUser | null>(isDemoMode ? DEMO_USER : isPages ? LOCAL_USER : null);
+  const [loading, setLoading] = useState(!isDemoMode && !isPages);
 
   // Claude bağlantısında kimlik, kişinin Claude hesabıdır
   useEffect(() => {

@@ -4,6 +4,8 @@
  * veritabanında (her kullanıcıya özel `data/users/<id>/` alanı) saklar.
  */
 export const isArtifact = import.meta.env.VITE_TARGET === 'artifact';
+/** GitHub Pages sürümü: sunucu yok, veriler bu tarayıcıda kalıcı olarak saklanır, boş başlar. */
+export const isPages = import.meta.env.VITE_TARGET === 'pages';
 
 type ClaudeGlobal = { use<T = unknown>(name: string): Promise<T | null> };
 
