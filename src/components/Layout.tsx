@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, CalendarDays, Moon, Sun, ChartPie, Heart, LayoutDashboard, LogOut, Menu, PiggyBank, Plus, Receipt, Repeat, Settings, Target,
-  Wallet, X, Info,
+  Wallet, X, Info, Sparkle, Star,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
@@ -12,6 +12,7 @@ import { Celebration } from './Celebration';
 import { cx } from './ui';
 import type { TxType } from '../lib/types';
 import { isArtifact, isPages } from '../lib/runtime';
+import { MOTIVATION } from '../lib/defaults';
 
 const NAV = [
   { to: '/', label: 'Genel Bakış', icon: LayoutDashboard },
@@ -48,14 +49,33 @@ function Avatar({ name, url, size = 'h-9 w-9' }: { name: string; url: string | n
   );
 }
 
+/** Menü zemini: bordo-pembe geçiş, ince desen ve süzülen kalp/yıldızlar. */
+function SidebarDecor() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-b from-blush/80 via-surface to-soft/50" />
+      <div className="sidebar-pattern absolute inset-0" />
+      <div className="absolute -left-16 top-24 h-48 w-48 rounded-full bg-burgundy/[.06] blur-3xl" />
+      <div className="absolute -right-20 bottom-40 h-56 w-56 rounded-full bg-[#E48FA8]/20 blur-3xl" />
+      <Heart className="absolute right-5 top-[46%] h-4 w-4 animate-drift text-burgundy/20" fill="currentColor" />
+      <Sparkle className="absolute left-6 top-[58%] h-3 w-3 animate-drift text-[#E0A23A]/50 [animation-delay:1.2s]" fill="currentColor" />
+      <Star className="absolute right-10 top-[66%] h-2.5 w-2.5 animate-drift text-burgundy/25 [animation-delay:2.4s]" fill="currentColor" />
+      <Heart className="absolute left-10 top-[74%] h-2.5 w-2.5 animate-drift text-[#E48FA8]/60 [animation-delay:3s]" fill="currentColor" />
+      <Sparkle className="absolute right-7 top-[82%] h-3.5 w-3.5 animate-drift text-burgundy/20 [animation-delay:.6s]" fill="currentColor" />
+    </div>
+  );
+}
+
 function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
   const { data } = useFinance();
   const { user, signOut, demo } = useAuth();
   const navigate = useNavigate();
+  const quote = MOTIVATION[(new Date().getDate() + 3) % MOTIVATION.length];
   return (
-    <div className="flex h-full flex-col">
-      <div className="px-5 pb-6 pt-6"><Logo /></div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
+    <div className="relative flex h-full flex-col">
+      <SidebarDecor />
+      <div className="relative px-5 pb-6 pt-6"><Logo /></div>
+      <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-3">
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} onClick={onNavigate}
             className={({ isActive }) => cx('group flex items-center gap-3 rounded-2xl px-2.5 py-2 text-sm font-medium transition hover:translate-x-0.5',
@@ -71,7 +91,12 @@ function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 rounded-2xl border border-line bg-cream p-3">
+      <div className="relative mx-3 mb-1 hidden overflow-hidden rounded-2xl border border-burgundy/10 bg-gradient-to-br from-blush via-surface/60 to-soft/60 p-3.5 [@media(min-height:640px)]:block">
+        <Heart className="absolute -right-2 -top-2 h-12 w-12 rotate-12 text-burgundy/[.07]" fill="currentColor" />
+        <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-burgundy/70"><Sparkle className="h-3 w-3" fill="currentColor" />Günün notu</p>
+        <p className="mt-1 font-display text-[13px] font-medium leading-snug text-ink/80">{quote}</p>
+      </div>
+      <div className="relative m-3 rounded-2xl border border-line bg-cream/90 p-3 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <button onClick={() => { navigate('/ayarlar'); onNavigate?.(); }} className="shrink-0" aria-label="Profil">
             <Avatar name={data.settings.display_name || user?.name || ''} url={data.settings.avatar_url} />
