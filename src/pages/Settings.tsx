@@ -261,7 +261,7 @@ function CardsSection() {
   };
 
   return (
-    <Section icon={CreditCard} title="Kartlarım" subtitle="Harcama eklerken ödeme yöntemi olarak bu kartlardan birini seçebilirsin">
+    <Section icon={CreditCard} title="Kartlarım" subtitle="Hesap kesim günü, son ödeme günü ve limit için Kartlarım sayfasındaki “Düzenle”yi kullanabilirsin">
       <div className="-mx-2 divide-y divide-line/70">
         {cards.length === 0 && <p className="px-2 py-3 text-sm text-muted">Henüz kart eklemedin.</p>}
         {cards.map((c) => (

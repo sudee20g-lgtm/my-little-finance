@@ -1,9 +1,9 @@
-import { applyDelete, BackendError, type Backend } from './backend';
+import { applyDelete, BackendError, EMPTY_TABLES, isDuplicateTx, type Backend } from './backend';
 import { buildDefaultCategories, DEFAULT_SETTINGS } from './defaults';
 import type { Db, DbDoc } from './runtime';
 import type { MonthlyBudget, RowOf, Snapshot, TableName, UserSettings } from './types';
 
-const TABLES: TableName[] = ['categories', 'transactions', 'monthly_budgets', 'savings_goals', 'savings_contributions', 'subscriptions'];
+const TABLES: TableName[] = ['categories', 'transactions', 'monthly_budgets', 'savings_goals', 'savings_contributions', 'subscriptions', 'installments', 'debts', 'wishlist'];
 const PAGE = 1000;
 
 function toError(e: unknown): BackendError {
@@ -99,13 +99,7 @@ export class ArtifactBackend implements Backend {
   }
 
   async insertIgnoreDuplicates<T extends TableName>(table: T, rows: RowOf<T>[]) {
-    const ok = rows.filter((r) => {
-      if (table !== 'transactions') return true;
-      const t = r as unknown as { recurrence_source_id: string | null; occurrence_month: string | null; subscription_id: string | null; date: string };
-      return !this.cache.transactions.some((x) =>
-        (t.recurrence_source_id && x.recurrence_source_id === t.recurrence_source_id && x.occurrence_month === t.occurrence_month) ||
-        (t.subscription_id && x.subscription_id === t.subscription_id && x.date === t.date));
-    });
+    const ok = rows.filter((r) => table !== 'transactions' || !isDuplicateTx(this.cache.transactions, r as unknown as Snapshot['transactions'][number]));
     return this.insert(table, ok);
   }
 
@@ -136,6 +130,6 @@ export class ArtifactBackend implements Backend {
   }
 
   async wipe() {
-    await this.commit({ ...this.cache, transactions: [], monthly_budgets: [], savings_goals: [], savings_contributions: [], subscriptions: [] });
+    await this.commit({ ...this.cache, ...EMPTY_TABLES });
   }
 }

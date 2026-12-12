@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { applyDelete, BackendError, LocalBackend, newId, supabase, SupabaseBackend, type Backend } from '../lib/backend';
+import { applyDelete, BackendError, EMPTY_TABLES, LocalBackend, newId, supabase, SupabaseBackend, withNewTables, type Backend } from '../lib/backend';
 import { ArtifactBackend } from '../lib/artifactBackend';
 import { isArtifact, isPages, useCapability, type Db } from '../lib/runtime';
 import { addMonths, addMonthsToDate, monthKey, parseISO, todayISO, addDays } from '../lib/dates';
@@ -7,8 +7,9 @@ import { buildDefaultCategories, DEFAULT_SETTINGS, FREQUENCIES, refreshCategoryC
 import { buildSampleData } from '../lib/seed';
 import { goalProgress, subscriptionAmountAt } from '../lib/analytics';
 import type {
-  Category, MonthlyBudget, SavingsContribution, SavingsGoal, Snapshot, Subscription, TableName, Transaction, UserSettings,
+  Category, Debt, Installment, MonthlyBudget, SavingsContribution, SavingsGoal, Snapshot, Subscription, TableName, Transaction, UserSettings, WishItem,
 } from '../lib/types';
+import { installmentAmount, installmentDueDate } from '../lib/insights';
 import { useAuth } from './AuthContext';
 import { useToast } from '../components/Toast';
 
@@ -32,6 +33,16 @@ interface FinanceCtx {
   deleteSubscription(id: string): Promise<void>;
   markSubscriptionPaid(id: string): Promise<void>;
   changeSubscriptionPrice(id: string, amount: number, from: string): Promise<void>;
+  addInstallment(i: Omit<Installment, 'id' | 'paid_count'>): Promise<void>;
+  updateInstallment(id: string, patch: Partial<Installment>): Promise<void>;
+  deleteInstallment(id: string, withPayments: boolean): Promise<void>;
+  addDebt(d: Omit<Debt, 'id'>): Promise<void>;
+  updateDebt(id: string, patch: Partial<Debt>): Promise<void>;
+  deleteDebt(id: string): Promise<void>;
+  addWish(w: Omit<WishItem, 'id'>): Promise<void>;
+  updateWish(id: string, patch: Partial<WishItem>): Promise<void>;
+  deleteWish(id: string): Promise<void>;
+  wishToGoal(id: string): Promise<SavingsGoal>;
   saveSettings(patch: Partial<UserSettings>): Promise<void>;
   loadSampleData(): Promise<void>;
   wipeAll(): Promise<void>;
@@ -46,7 +57,7 @@ const Ctx = createContext<FinanceCtx | null>(null);
 function personalSeed(): Snapshot {
   return {
     settings: { ...DEFAULT_SETTINGS, display_name: 'Sude Çinay' }, categories: buildDefaultCategories(newId),
-    transactions: [], monthly_budgets: [], savings_goals: [], savings_contributions: [], subscriptions: [],
+    ...EMPTY_TABLES,
   };
 }
 
@@ -120,6 +131,49 @@ function pendingSubscriptionPayments(s: Snapshot) {
   return { rows, updates };
 }
 
+/**
+ * Taksitlerin günü gelmiş olanlarını giderlere ekler. paid_count imleci silinen bir
+ * taksitin geri gelmesini, taksit+numara benzersizliği de çift kaydı engeller.
+ */
+function pendingInstallments(s: Snapshot) {
+  const today = todayISO();
+  const rows: Transaction[] = [];
+  const updates: Array<{ id: string; paid_count: number }> = [];
+  for (const ins of s.installments) {
+    let last = ins.paid_count ?? 0;
+    for (let k = last; k < ins.count; k++) {
+      const date = installmentDueDate(ins, k);
+      if (date > today) break;
+      last = k + 1;
+      if (s.transactions.some((t) => t.installment_id === ins.id && t.installment_no === k + 1)) continue;
+      rows.push({
+        id: newId(), type: 'expense', title: `${ins.title} (${k + 1}/${ins.count})`, amount: installmentAmount(ins, k),
+        category_id: ins.category_id, date, payment_method: ins.payment_method, card_id: ins.card_id ?? null,
+        spending_type: ins.spending_type ?? 'discretionary', description: `${ins.count} taksitli alışveriş`, note: k === 0 ? ins.note : null,
+        is_recurring: false, recurring_last_month: null, recurrence_source_id: null, occurrence_month: null, subscription_id: null,
+        installment_id: ins.id, installment_no: k + 1,
+      });
+    }
+    if (last !== (ins.paid_count ?? 0)) updates.push({ id: ins.id, paid_count: last });
+  }
+  return { rows, updates };
+}
+
+async function syncInstallments(backend: Backend, snap: Snapshot): Promise<Snapshot> {
+  const { rows, updates } = pendingInstallments(snap);
+  if (!rows.length && !updates.length) return snap;
+  const inserted = rows.length ? await backend.insertIgnoreDuplicates('transactions', rows) : [];
+  for (const u of updates) await backend.update('installments', u.id, { paid_count: u.paid_count });
+  return {
+    ...snap,
+    transactions: [...inserted, ...snap.transactions],
+    installments: snap.installments.map((x) => {
+      const u = updates.find((v) => v.id === x.id);
+      return u ? { ...x, paid_count: u.paid_count } : x;
+    }),
+  };
+}
+
 async function syncSubscriptions(backend: Backend, snap: Snapshot): Promise<Snapshot> {
   const { rows, updates } = pendingSubscriptionPayments(snap);
   if (!rows.length && !updates.length) return snap;
@@ -161,7 +215,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
           backend = supabase ? new SupabaseBackend(supabase, user.id, user.name) : new LocalBackend(demoSeed);
         }
         backendRef.current = backend;
-        let snap = await backend.load();
+        let snap = withNewTables(await backend.load());
         const { rows, sourceUpdates } = pendingRecurrences(snap);
         if (rows.length) {
           const inserted = await backend.insertIgnoreDuplicates('transactions', rows);
@@ -175,6 +229,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
           };
         }
         snap = await syncSubscriptions(backend, snap);
+        snap = await syncInstallments(backend, snap);
         snap = { ...snap, categories: refreshCategoryColors(snap.categories) };
         if (!cancelled) setData(snap);
       } catch (e) {
@@ -261,7 +316,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
 
     return {
       addTransaction: (t, goalId) => run(async (b) => {
-        const row: Transaction = { ...t, id: newId(), recurring_last_month: t.is_recurring ? t.date.slice(0, 7) : null };
+        const row: Transaction = { ...t, id: newId(), recurring_last_month: t.is_recurring ? t.date.slice(0, 7) : null, created_at: new Date().toISOString() };
         await b.insert('transactions', [row]);
         set((s) => ({ ...s, transactions: [row, ...s.transactions] }));
         if (goalId) await linkGoal(row, goalId);
@@ -422,6 +477,92 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
         }));
       }, 'Ödeme giderlere eklendi'),
 
+      addInstallment: (ins) => run(async (b) => {
+        const row: Installment = { ...ins, id: newId(), paid_count: 0 };
+        await b.insert('installments', [row]);
+        const snap = await syncInstallments(b, { ...dataRef.current!, installments: [...dataRef.current!.installments, row] });
+        set(() => snap);
+      }, 'Taksitli alışveriş kaydedildi ♡'),
+
+      updateInstallment: (id, patch) => run(async (b) => {
+        const cur = dataRef.current!;
+        const prev = cur.installments.find((x) => x.id === id)!;
+        const next = { ...prev, ...patch };
+        await b.update('installments', id, patch);
+        // Eklenmiş taksitleri yeni plana göre güncelle (tutar, ad, kart, kategori)
+        const fixes = cur.transactions.filter((t) => t.installment_id === id && t.installment_no);
+        const fixed = new Map<string, Partial<Transaction>>();
+        for (const t of fixes) {
+          const k = t.installment_no! - 1;
+          if (k >= next.count) continue;
+          const p: Partial<Transaction> = {
+            title: `${next.title} (${k + 1}/${next.count})`, amount: installmentAmount(next, k), date: installmentDueDate(next, k),
+            category_id: next.category_id, payment_method: next.payment_method, card_id: next.card_id ?? null, spending_type: next.spending_type,
+            description: `${next.count} taksitli alışveriş`,
+          };
+          await b.update('transactions', t.id, p);
+          fixed.set(t.id, p);
+        }
+        let snap: Snapshot = {
+          ...cur,
+          installments: cur.installments.map((x) => (x.id === id ? next : x)),
+          transactions: cur.transactions.map((t) => (fixed.has(t.id) ? { ...t, ...fixed.get(t.id) } : t)),
+        };
+        snap = await syncInstallments(b, snap);
+        set(() => snap);
+      }, 'Taksit planı güncellendi'),
+
+      deleteInstallment: (id, withPayments) => run(async (b) => {
+        const txIds = withPayments ? dataRef.current!.transactions.filter((t) => t.installment_id === id).map((t) => t.id) : [];
+        if (txIds.length) { await b.remove('transactions', txIds); removeLocal('transactions', txIds); }
+        await b.remove('installments', [id]);
+        removeLocal('installments', [id]);
+      }, 'Taksit planı silindi'),
+
+      addDebt: (d) => run(async (b) => {
+        const row: Debt = { ...d, id: newId() };
+        await b.insert('debts', [row]);
+        set((s) => ({ ...s, debts: [row, ...s.debts] }));
+      }, d.direction === 'lent' ? 'Alacak kaydedildi' : 'Borç kaydedildi'),
+
+      updateDebt: (id, patch) => run(async (b) => {
+        await b.update('debts', id, patch);
+        set((s) => ({ ...s, debts: s.debts.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+      }, patch.settled_at ? 'Kapandı olarak işaretlendi ♡' : 'Kayıt güncellendi'),
+
+      deleteDebt: (id) => run(async (b) => {
+        await b.remove('debts', [id]);
+        removeLocal('debts', [id]);
+      }, 'Kayıt silindi'),
+
+      addWish: (w) => run(async (b) => {
+        const row: WishItem = { ...w, id: newId() };
+        await b.insert('wishlist', [row]);
+        set((s) => ({ ...s, wishlist: [row, ...s.wishlist] }));
+      }, 'Dilek listene eklendi ✨'),
+
+      updateWish: (id, patch) => run(async (b) => {
+        await b.update('wishlist', id, patch);
+        set((s) => ({ ...s, wishlist: s.wishlist.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+      }, patch.purchased_at ? 'Güle güle kullan ♡' : 'Dilek güncellendi'),
+
+      deleteWish: (id) => run(async (b) => {
+        await b.remove('wishlist', [id]);
+        removeLocal('wishlist', [id]);
+      }, 'Dilek silindi'),
+
+      wishToGoal: (id) => run(async (b) => {
+        const w = dataRef.current!.wishlist.find((x) => x.id === id)!;
+        const goal: SavingsGoal = {
+          id: newId(), name: w.name, target_amount: w.price ?? 0, target_date: null, description: w.note,
+          image_url: w.image_url, color: '#E0457B', completed_at: null,
+        };
+        await b.insert('savings_goals', [goal]);
+        await b.update('wishlist', id, { goal_id: goal.id });
+        set((s) => ({ ...s, savings_goals: [...s.savings_goals, goal], wishlist: s.wishlist.map((x) => (x.id === id ? { ...x, goal_id: goal.id } : x)) }));
+        return goal;
+      }, 'Birikim hedefin oluşturuldu ✨'),
+
       saveSettings: (patch) => run(async (b) => {
         const next = { ...dataRef.current!.settings, ...patch };
         await b.saveSettings(next);
@@ -443,7 +584,7 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
 
       wipeAll: () => run(async (b) => {
         await b.wipe();
-        set((s) => ({ ...s, transactions: [], monthly_budgets: [], savings_goals: [], savings_contributions: [], subscriptions: [] }));
+        set((s) => ({ ...s, ...EMPTY_TABLES }));
       }, 'Tüm finansal verilerin silindi'),
 
       restoreBackup: (backup) => run(async (b) => {
@@ -457,24 +598,30 @@ export function FinanceProvider({ children, fallback }: { children: ReactNode; f
           if (match) map.set(c.id, match.id);
           else { const id = newId(); map.set(c.id, id); newCats.push({ ...c, id, is_default: false }); }
         }
-        for (const t of ['subscriptions', 'savings_goals', 'transactions', 'savings_contributions'] as const) {
+        for (const t of ['subscriptions', 'installments', 'savings_goals', 'transactions', 'savings_contributions', 'debts', 'wishlist'] as const) {
           for (const r of backup[t] ?? []) map.set(r.id, newId());
         }
         const strip = <T extends object>(r: T) => { const { user_id: _u, created_at: _c, ...rest } = r as T & { user_id?: string; created_at?: string }; return rest; };
         const subs = (backup.subscriptions ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)!, category_id: remap(x.category_id) }));
         const goals = (backup.savings_goals ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)! }));
+        const insts = (backup.installments ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)!, category_id: remap(x.category_id) }));
         const txs = (backup.transactions ?? []).map((x) => ({
           ...strip(x), id: map.get(x.id)!, category_id: remap(x.category_id), subscription_id: remap(x.subscription_id),
-          recurrence_source_id: remap(x.recurrence_source_id),
+          recurrence_source_id: remap(x.recurrence_source_id), installment_id: remap(x.installment_id),
         }));
+        const debts = (backup.debts ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)! }));
+        const wishes = (backup.wishlist ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)!, goal_id: remap(x.goal_id) }));
         // Kaynak işlem önce eklensin
         txs.sort((a, c) => Number(!!a.recurrence_source_id) - Number(!!c.recurrence_source_id));
         const contribs = (backup.savings_contributions ?? []).map((x) => ({ ...strip(x), id: map.get(x.id)!, goal_id: map.get(x.goal_id)!, transaction_id: remap(x.transaction_id) }))
           .filter((x) => x.goal_id);
         await b.insert('categories', newCats);
         await b.insert('subscriptions', subs as Subscription[]);
+        await b.insert('installments', insts as Installment[]);
         await b.insert('savings_goals', goals as SavingsGoal[]);
         await b.insert('transactions', txs as Transaction[]);
+        await b.insert('debts', debts as Debt[]);
+        await b.insert('wishlist', wishes as WishItem[]);
         await b.insert('savings_contributions', contribs as SavingsContribution[]);
         for (const bud of backup.monthly_budgets ?? []) {
           const limits = Object.fromEntries(Object.entries(bud.category_limits ?? {}).map(([k, v]) => [remap(k), v]).filter(([k]) => k));

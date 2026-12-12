@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Download, Heart, Loader2, Receipt, Sparkle } from 'lucide-react';
+import { ArrowRight, CalendarDays, Download, Heart, Loader2, Receipt, Sparkle, Sparkles } from 'lucide-react';
+import { YearSummary } from '../components/YearSummary';
 import { useFinance } from '../context/FinanceContext';
 import { change, currentKey, lastMonths, monthStats } from '../lib/analytics';
 import { addMonths, formatDate, monthLabel, monthShortLabel, parseISO, periodRange, addDays } from '../lib/dates';
@@ -17,6 +18,7 @@ import { useToast } from '../components/Toast';
 import { Select } from '../components/pickers';
 
 export default function Reports() {
+  const [yearOpen, setYearOpen] = useState(false);
   const { data } = useFinance();
   const money = useMoney();
   const toast = useToast();
@@ -62,6 +64,7 @@ export default function Reports() {
       <PageHeader title="Raporlar" subtitle="Geçmiş aylarını incele, kendi hikâyeni keşfet."
         actions={<>
           <MonthPicker value={month} onChange={(m) => { setMonth(m); setCompareTo(addMonths(m, -1)); }} />
+          <button className="btn-outline" onClick={() => setYearOpen(true)} disabled={!data.transactions.length}><Sparkles className="h-4 w-4" />{month.slice(0, 4)} özeti</button>
           <button className="btn-primary" onClick={downloadPdf} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF rapor</button>
         </>} />
 
@@ -196,6 +199,7 @@ export default function Reports() {
         <IncomeExpenseChart rows={trend} height={260} />
       </Card>
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted"><Receipt className="h-3.5 w-3.5" />Tüm hesaplamalar kayıtlı işlemlerin üzerinden kuruş hassasiyetinde yapılır.</p>
+      {yearOpen && <YearSummary year={Number(month.slice(0, 4))} onClose={() => setYearOpen(false)} />}
     </div>
   );
 }

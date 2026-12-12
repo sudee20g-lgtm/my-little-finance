@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, Star, Heart, PiggyBank, Receipt, Sparkle, Target, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowRight, BarChart3, Flame, HandCoins, Layers, Leaf, Star, Heart, PiggyBank, Receipt, Sparkle, Target, Trophy, TrendingUp, Wallet } from 'lucide-react';
+import { computeBadges, installmentStatus, loggingStreak, noSpendDays } from '../lib/insights';
 import { useFinance } from '../context/FinanceContext';
 import { currentKey, goalProgress, monthStats, totalSavingsUntil, trackedMonths, yearlyTotals, monthlySubscriptionTotal } from '../lib/analytics';
 import { formatDateLong, monthLabel, monthShortLabel, periodRange, todayISO, MONTHS_SHORT, splitKey } from '../lib/dates';
@@ -107,6 +108,8 @@ export default function Dashboard() {
         <StatCard title="Toplam Birikim" value={money(totalSavings)} badge={thisMonth(cur.savings)} icon={PiggyBank}
           spark={savingsSpark} color={CHART.savings} hint="hedeflere ve birikime ayırdıkların" />
       </div>
+
+      <JourneyStrip />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Gelir, gider ve birikim"
@@ -254,5 +257,55 @@ function PeriodAnalysis({ stats }: { stats: ReturnType<typeof monthStats>[] }) {
         {n} aydır gelir ve giderlerini takip ediyorsun; ortalama her ay {money(Math.round(net / n))} {net >= 0 ? 'kenara kalıyor' : 'gelirini aşan harcama oluyor; küçük bir bütçe planı dengelemene yardımcı olabilir'}. ♡
       </p>
     </Card>
+  );
+}
+
+/** Seri, harcamasız gün, rozet, taksit ve borç özetleri: küçük ve tıklanabilir. */
+function JourneyStrip() {
+  const { data } = useFinance();
+  const money = useMoney();
+  const streak = useMemo(() => loggingStreak(data), [data]);
+  const ym = todayISO().slice(0, 7);
+  const calm = useMemo(() => noSpendDays(data, `${ym}-01`).length, [data, ym]);
+  const badges = useMemo(() => computeBadges(data), [data]);
+  const won = badges.filter((b) => b.done).length;
+  const activeInst = data.installments.filter((i) => !installmentStatus(data, i).done);
+  const instMonth = activeInst.reduce((a, i) => a + (installmentStatus(data, i).next?.amount ?? 0), 0);
+  const openDebts = data.debts.filter((d) => !d.settled_at);
+  const net = openDebts.reduce((a, d) => a + (d.direction === 'lent' ? d.amount : -d.amount), 0);
+  if (!data.transactions.length) return null;
+  const item = 'card flex items-center gap-3 px-4 py-3 transition hover:-translate-y-0.5 hover:shadow-lift';
+  const ico = 'cat-ico flex h-9 w-9 shrink-0 items-center justify-center rounded-xl';
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Link to="/rozetler" className={item}>
+        <span className={ico} style={{ ['--cat' as string]: '#F07F45' }}><Flame className="h-4 w-4" /></span>
+        <div className="min-w-0"><p className="text-sm font-semibold">{streak.current} günlük seri</p><p className="truncate text-xs text-muted">{streak.today ? 'Bugün de buradasın ✨' : 'Bugün bir kayıtla devam et'}</p></div>
+      </Link>
+      <Link to="/takvim" className={item}>
+        <span className={ico} style={{ ['--cat' as string]: '#3FAE72' }}><Leaf className="h-4 w-4" /></span>
+        <div className="min-w-0"><p className="text-sm font-semibold">{calm} harcamasız gün</p><p className="truncate text-xs text-muted">bu ay, takvimde kalpli</p></div>
+      </Link>
+      {activeInst.length ? (
+        <Link to="/kartlar" className={item}>
+          <span className={ico} style={{ ['--cat' as string]: '#3D8FE0' }}><Layers className="h-4 w-4" /></span>
+          <div className="min-w-0"><p className="text-sm font-semibold">{money(instMonth)} taksit</p><p className="truncate text-xs text-muted">{activeInst.length} devam eden taksit</p></div>
+        </Link>
+      ) : openDebts.length ? (
+        <Link to="/borclar" className={item}>
+          <span className={ico} style={{ ['--cat' as string]: '#7E63E6' }}><HandCoins className="h-4 w-4" /></span>
+          <div className="min-w-0"><p className="text-sm font-semibold">{money(Math.abs(net))} {net >= 0 ? 'alacak' : 'borç'}</p><p className="truncate text-xs text-muted">{openDebts.length} açık kayıt</p></div>
+        </Link>
+      ) : (
+        <Link to="/dilekler" className={item}>
+          <span className={ico} style={{ ['--cat' as string]: '#E0457B' }}><Heart className="h-4 w-4" /></span>
+          <div className="min-w-0"><p className="text-sm font-semibold">{data.wishlist.filter((w) => !w.purchased_at).length} dilek</p><p className="truncate text-xs text-muted">Dilek listene göz at</p></div>
+        </Link>
+      )}
+      <Link to="/rozetler" className={item}>
+        <span className={ico} style={{ ['--cat' as string]: '#EDA82F' }}><Trophy className="h-4 w-4" /></span>
+        <div className="min-w-0"><p className="text-sm font-semibold">{won} / {badges.length} rozet</p><p className="truncate text-xs text-muted">Yılın özeti de burada ✨</p></div>
+      </Link>
+    </div>
   );
 }

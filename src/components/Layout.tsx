@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, CalendarDays, Moon, Sun, ChartPie, Heart, LayoutDashboard, LogOut, Menu, PiggyBank, Plus, Receipt, Repeat, Settings, Target,
-  Wallet, X, Info, Sparkle, Star,
+  Wallet, X, Info, Sparkle, Star, CreditCard, Gift, HandCoins, Trophy,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
@@ -19,10 +19,14 @@ const NAV = [
   { to: '/gelirler', label: 'Gelirler', icon: Wallet },
   { to: '/giderler', label: 'Giderler', icon: Receipt },
   { to: '/butcem', label: 'Bütçem', icon: PiggyBank },
-  { to: '/hedefler', label: 'Birikim Hedeflerim', icon: Target },
+  { to: '/kartlar', label: 'Kartlarım', icon: CreditCard },
   { to: '/abonelikler', label: 'Abonelikler', icon: Repeat },
+  { to: '/hedefler', label: 'Birikim Hedeflerim', icon: Target },
+  { to: '/dilekler', label: 'Dilek Listem', icon: Gift },
+  { to: '/borclar', label: 'Borç & Alacak', icon: HandCoins },
   { to: '/takvim', label: 'Takvim', icon: CalendarDays },
   { to: '/raporlar', label: 'Raporlar', icon: ChartPie },
+  { to: '/rozetler', label: 'Rozetlerim', icon: Trophy },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings },
 ];
 
@@ -91,7 +95,7 @@ function SidebarContent({ onNavigate }: { onNavigate?(): void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="relative mx-3 mb-1 hidden overflow-hidden rounded-2xl border border-burgundy/10 bg-gradient-to-br from-blush via-surface/60 to-soft/60 p-3.5 [@media(min-height:640px)]:block">
+      <div className="relative mx-3 mb-1 hidden overflow-hidden rounded-2xl border border-burgundy/10 bg-gradient-to-br from-blush via-surface/60 to-soft/60 p-3.5 [@media(min-height:880px)]:block">
         <Heart className="absolute -right-2 -top-2 h-12 w-12 rotate-12 text-burgundy/[.07]" fill="currentColor" />
         <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-burgundy/70"><Sparkle className="h-3 w-3" fill="currentColor" />Günün notu</p>
         <p className="mt-1 font-display text-[13px] font-medium leading-snug text-ink/80">{quote}</p>

@@ -36,6 +36,59 @@ export interface Transaction {
   subscription_id: string | null;
   /** Kartla ödendiyse hangi kart (Ayarlar → Kartlarım) */
   card_id?: string | null;
+  /** Taksitli alışverişten üretildiyse: taksit planı ve kaçıncı taksit */
+  installment_id?: string | null;
+  installment_no?: number | null;
+  /** Fiş / fatura fotoğrafı (küçültülmüş data URL) */
+  receipt_url?: string | null;
+  created_at?: string;
+}
+
+/** Taksitli alışveriş: her ay bir taksit giderlere kendiliğinden eklenir. */
+export interface Installment {
+  id: string;
+  user_id?: string;
+  title: string;
+  total_amount: number;
+  count: number;
+  /** İlk taksitin tarihi; sonrakiler her ay aynı gün */
+  first_date: string;
+  category_id: string | null;
+  payment_method: PaymentMethod | null;
+  card_id?: string | null;
+  spending_type: SpendingType | null;
+  note: string | null;
+  /** Giderlere eklenmiş son taksit numarası (silinen taksit yeniden oluşmaz) */
+  paid_count?: number | null;
+  created_at?: string;
+}
+
+/** Borç / alacak defteri. lent = ben verdim (alacağım), borrowed = ben aldım (borcum). */
+export interface Debt {
+  id: string;
+  user_id?: string;
+  person: string;
+  amount: number;
+  direction: 'lent' | 'borrowed';
+  date: string;
+  due_date: string | null;
+  note: string | null;
+  settled_at: string | null;
+  created_at?: string;
+}
+
+export interface WishItem {
+  id: string;
+  user_id?: string;
+  name: string;
+  price: number | null;
+  url: string | null;
+  image_url: string | null;
+  /** 1 = çok istiyorum, 2 = istiyorum, 3 = belki */
+  priority: 1 | 2 | 3;
+  note: string | null;
+  goal_id: string | null;
+  purchased_at: string | null;
   created_at?: string;
 }
 
@@ -120,6 +173,12 @@ export interface PaymentCard {
   id: string;
   name: string;
   kind: 'credit_card' | 'debit_card';
+  /** Kredi kartı: hesap kesim günü (1–28) */
+  statement_day?: number | null;
+  /** Kredi kartı: son ödeme günü (1–28) */
+  due_day?: number | null;
+  /** Kredi kartı limiti (kuruş) */
+  limit?: number | null;
 }
 
 export interface Snapshot {
@@ -130,6 +189,9 @@ export interface Snapshot {
   savings_goals: SavingsGoal[];
   savings_contributions: SavingsContribution[];
   subscriptions: Subscription[];
+  installments: Installment[];
+  debts: Debt[];
+  wishlist: WishItem[];
 }
 
 export type TableName = Exclude<keyof Snapshot, 'settings'>;

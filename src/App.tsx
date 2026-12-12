@@ -18,6 +18,10 @@ const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
 const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
+const CardsPage = lazy(() => import('./pages/Cards'));
+const DebtsPage = lazy(() => import('./pages/Debts'));
+const WishlistPage = lazy(() => import('./pages/Wishlist'));
+const BadgesPage = lazy(() => import('./pages/Badges'));
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -59,6 +63,10 @@ export default function App() {
             <Route path="takvim" element={<CalendarPage />} />
             <Route path="raporlar" element={<Reports />} />
             <Route path="ayarlar" element={<SettingsPage />} />
+            <Route path="kartlar" element={<CardsPage />} />
+            <Route path="borclar" element={<DebtsPage />} />
+            <Route path="dilekler" element={<WishlistPage />} />
+            <Route path="rozetler" element={<BadgesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

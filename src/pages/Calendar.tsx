@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, NotebookPen, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, NotebookPen, Plus } from 'lucide-react';
+import { noSpendDays } from '../lib/insights';
 import { useFinance } from '../context/FinanceContext';
 import { MONTHS, WEEKDAYS_SHORT, formatDateLong, toISODate, todayISO } from '../lib/dates';
 import { useMoney } from '../components/hooks';
@@ -38,6 +39,8 @@ export default function CalendarPage() {
   const monthPrefix = `${ym.y}-${String(ym.m + 1).padStart(2, '0')}`;
   const monthTotals = [...byDay.entries()].filter(([d]) => d.startsWith(monthPrefix)).reduce((a, [, v]) => ({ income: a.income + v.income, expense: a.expense + v.expense, days: a.days + (v.expense ? 1 : 0) }), { income: 0, expense: 0, days: 0 });
   const maxExpense = Math.max(1, ...[...byDay.entries()].filter(([d]) => d.startsWith(monthPrefix)).map(([, v]) => v.expense));
+  const calmDays = useMemo(() => new Set(noSpendDays(data)), [data]);
+  const calmThisMonth = [...calmDays].filter((d) => d.startsWith(monthPrefix)).length;
   const dayItems = data.transactions.filter((t) => t.date === selected);
   const today = todayISO();
   const shift = (n: number) => setYm(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
@@ -60,6 +63,7 @@ export default function CalendarPage() {
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-burgundy" />Gider</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sage" />Gelir</span>
             <span className="flex items-center gap-1.5"><NotebookPen className="h-3 w-3" />Günlük notu</span>
+            <span className="flex items-center gap-1.5"><Heart className="h-3 w-3 text-income" fill="currentColor" />Harcamasız gün{calmThisMonth ? ` (${calmThisMonth})` : ''}</span>
             <span className="ml-auto">Bu ay: <span className="font-semibold text-income">+{money(monthTotals.income, { compact: true })}</span> · <span className="font-semibold text-expense">−{money(monthTotals.expense, { compact: true })}</span></span>
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
@@ -84,6 +88,11 @@ export default function CalendarPage() {
                     </div>
                   )}
                   {v?.notes ? <NotebookPen className="absolute right-1.5 top-1.5 h-3 w-3 text-burgundy/60" /> : null}
+                  {calmDays.has(d) && (
+                    <span className="mt-auto flex items-center gap-1 text-[10px] font-semibold text-income" title="Harcamasız gün">
+                      <Heart className="h-3 w-3" fill="currentColor" /><span className="hidden sm:inline">sakin gün</span>
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -91,7 +100,7 @@ export default function CalendarPage() {
         </Card>
 
         <Card title={formatDateLong(selected)}
-          subtitle={byDay.get(selected) ? `${byDay.get(selected)!.count} işlem` : 'Kayıt yok'}
+          subtitle={byDay.get(selected) ? `${byDay.get(selected)!.count} işlem${calmDays.has(selected) ? ' · harcamasız gün ♡' : ''}` : calmDays.has(selected) ? 'Harcamasız, sakin bir gün ♡' : 'Kayıt yok'}
           action={<button className="btn-soft px-3 py-1.5 text-xs" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5" />Ekle</button>}>
           {byDay.get(selected) && (
             <div className="mb-4 grid grid-cols-2 gap-2">

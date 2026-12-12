@@ -140,5 +140,5 @@ export function buildSampleData(categories: Category[], newId: () => string): Om
     { id: newId(), month: addMonths(cur, -1), income_plan: 30000_00, planned_expense: 20000_00, savings_target: 8000_00, category_limits: budgetLimits },
   ];
 
-  return { transactions, subscriptions: subs, savings_goals: goals, savings_contributions: contributions, monthly_budgets: budgets };
+  return { transactions, subscriptions: subs, savings_goals: goals, savings_contributions: contributions, monthly_budgets: budgets, installments: [], debts: [], wishlist: [] };
 }

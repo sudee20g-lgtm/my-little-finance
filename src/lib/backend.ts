@@ -11,6 +11,19 @@ export const isDemoMode = !supabase && !isArtifact && !isPages;
 
 export const newId = () => crypto.randomUUID();
 
+/** "Tüm verileri sil" sonrası boş tablolar (kategoriler ve ayarlar kalır). */
+export const EMPTY_TABLES = {
+  transactions: [], monthly_budgets: [], savings_goals: [], savings_contributions: [], subscriptions: [], installments: [], debts: [], wishlist: [],
+} satisfies Omit<Snapshot, 'settings' | 'categories'>;
+
+/** Otomatik üretilen işlemin (tekrar / abonelik / taksit) daha önce eklenip eklenmediği. */
+export function isDuplicateTx(list: Snapshot['transactions'], t: Snapshot['transactions'][number]) {
+  return list.some((x) =>
+    (t.recurrence_source_id && x.recurrence_source_id === t.recurrence_source_id && x.occurrence_month === t.occurrence_month) ||
+    (t.subscription_id && x.subscription_id === t.subscription_id && x.date === t.date) ||
+    (t.installment_id && x.installment_id === t.installment_id && x.installment_no === t.installment_no));
+}
+
 /** Supabase/PostgREST hatalarını kullanıcıya uygun Türkçe mesaja çevirir. */
 export class BackendError extends Error {
   constructor(message: string, public code?: string) { super(message); }
@@ -56,12 +69,23 @@ export function applyDelete(s: Snapshot, table: TableName, ids: string[]): Snaps
   if (table === 'subscriptions') {
     next.transactions = next.transactions.map((t) => (t.subscription_id && set.has(t.subscription_id) ? { ...t, subscription_id: null } : t));
   }
+  if (table === 'installments') {
+    next.transactions = next.transactions.map((t) => (t.installment_id && set.has(t.installment_id) ? { ...t, installment_id: null } : t));
+  }
+  if (table === 'savings_goals') {
+    next.wishlist = (next.wishlist ?? []).map((w) => (w.goal_id && set.has(w.goal_id) ? { ...w, goal_id: null } : w));
+  }
   return next;
 }
 
 /* ─────────────────────────────── Supabase ─────────────────────────────── */
 
-const TABLE_ORDER: TableName[] = ['categories', 'subscriptions', 'savings_goals', 'transactions', 'savings_contributions', 'monthly_budgets'];
+const TABLE_ORDER: TableName[] = ['categories', 'subscriptions', 'installments', 'savings_goals', 'transactions', 'savings_contributions', 'monthly_budgets', 'debts', 'wishlist'];
+
+/** Sonradan eklenen tablolar: eski kayıtlarda yoksa boş dizi olsun. */
+export function withNewTables(s: Snapshot): Snapshot {
+  return { ...s, installments: s.installments ?? [], debts: s.debts ?? [], wishlist: s.wishlist ?? [] };
+}
 
 export class SupabaseBackend implements Backend {
   constructor(private sb: SupabaseClient, private userId: string, private defaultName: string) {}
@@ -97,6 +121,14 @@ export class SupabaseBackend implements Backend {
       }
       return out;
     };
+    const optional = async <T,>(table: TableName, order: string): Promise<T[]> => {
+      try { return await fetchAll<T>(table, order); } catch { return []; } // migration 0005 henüz çalışmadıysa
+    };
+    const [installments, debts, wishlist] = await Promise.all([
+      optional<Snapshot['installments'][number]>('installments', 'first_date'),
+      optional<Snapshot['debts'][number]>('debts', 'date'),
+      optional<Snapshot['wishlist'][number]>('wishlist', 'created_at'),
+    ]);
     const [categories, transactions, monthly_budgets, savings_goals, savings_contributions, subscriptions] = await Promise.all([
       fetchAll<Category>('categories', 'sort_order'),
       fetchAll<Snapshot['transactions'][number]>('transactions', 'date', false),
@@ -108,6 +140,9 @@ export class SupabaseBackend implements Backend {
     // bigint kolonları güvenli tam sayı olarak gelir (kuruş, 2^53'ün çok altında)
     return {
       settings, categories, monthly_budgets, savings_goals, subscriptions,
+      installments: installments.map((x) => ({ ...x, total_amount: Number(x.total_amount) })),
+      debts: debts.map((x) => ({ ...x, amount: Number(x.amount) })),
+      wishlist: wishlist.map((x) => ({ ...x, price: x.price == null ? null : Number(x.price) })),
       transactions: transactions.map((t) => ({ ...t, amount: Number(t.amount) })),
       savings_contributions: savings_contributions.map((c) => ({ ...c, amount: Number(c.amount) })),
     };
@@ -173,7 +208,7 @@ export class LocalBackend implements Backend {
   private data: Snapshot;
   constructor(seed: () => Snapshot, private key = LS_KEY) {
     const raw = localStorage.getItem(key);
-    this.data = raw ? (JSON.parse(raw) as Snapshot) : seed();
+    this.data = withNewTables(raw ? (JSON.parse(raw) as Snapshot) : seed());
     this.persist();
   }
   private persist() {
@@ -193,10 +228,7 @@ export class LocalBackend implements Backend {
   async insertIgnoreDuplicates<T extends TableName>(table: T, rows: RowOf<T>[]) {
     const ok: RowOf<T>[] = [];
     for (const r of rows) {
-      const tx = r as unknown as { recurrence_source_id?: string | null; occurrence_month?: string | null; subscription_id?: string | null; date?: string };
-      const dup = table === 'transactions' && (
-        (tx.recurrence_source_id && this.data.transactions.some((t) => t.recurrence_source_id === tx.recurrence_source_id && t.occurrence_month === tx.occurrence_month)) ||
-        (tx.subscription_id && this.data.transactions.some((t) => t.subscription_id === tx.subscription_id && t.date === tx.date)));
+      const dup = table === 'transactions' && isDuplicateTx(this.data.transactions, r as unknown as Snapshot['transactions'][number]);
       if (!dup) ok.push(r);
     }
     return this.insert(table, ok);
@@ -222,7 +254,7 @@ export class LocalBackend implements Backend {
   }
   async saveSettings(s: UserSettings) { this.data.settings = s; this.persist(); return s; }
   async wipe() {
-    this.data = { ...this.data, transactions: [], monthly_budgets: [], savings_goals: [], savings_contributions: [], subscriptions: [] };
+    this.data = { ...this.data, ...EMPTY_TABLES };
     this.persist();
   }
   static reset() { localStorage.removeItem(LS_KEY); }

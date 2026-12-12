@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Layers, NotebookPen, Paperclip, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatDate } from '../lib/dates';
 import { cardsOf, paymentLabel, SPENDING_TYPES } from '../lib/defaults';
 import type { Transaction } from '../lib/types';
 import { useCategory, useMoney } from './hooks';
 import { CategoryBadge, ConfirmDialog, cx } from './ui';
-import { TransactionFormModal } from './TransactionForm';
+import { ReceiptViewer, TransactionFormModal } from './TransactionForm';
 
 export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transaction; onEdit?(): void; onDelete?(): void; compact?: boolean }) {
   const money = useMoney();
   const cat = useCategory()(t.category_id);
   const { data } = useFinance();
+  const [receipt, setReceipt] = useState(false);
   return (
     <div className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-cream sm:px-3">
       <CategoryBadge category={cat} />
@@ -19,6 +20,12 @@ export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transactio
         <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-ink">
           <span className="truncate">{t.title}</span>
           {(t.is_recurring || t.recurrence_source_id) && <Repeat className="h-3 w-3 shrink-0 text-muted" aria-label="Tekrarlayan" />}
+          {t.installment_id && <Layers className="h-3 w-3 shrink-0 text-muted" aria-label="Taksit" />}
+          {t.receipt_url && (
+            <button type="button" onClick={() => setReceipt(true)} className="shrink-0 rounded p-0.5 text-burgundy/70 hover:bg-blush" aria-label="Fişi göster" title="Fişi göster">
+              <Paperclip className="h-3 w-3" />
+            </button>
+          )}
         </p>
         <p className="truncate text-xs text-muted">
           {cat?.name ?? 'Kategorisiz'} · {formatDate(t.date)}
@@ -35,6 +42,7 @@ export function TransactionRow({ t, onEdit, onDelete, compact }: { t: Transactio
         </p>
         <p className={cx('text-[11px] font-medium', t.type === 'income' ? 'text-income/80' : 'text-expense/80')}>{t.type === 'income' ? 'Gelir' : 'Gider'}</p>
       </div>
+      {receipt && t.receipt_url && <ReceiptViewer src={t.receipt_url} onClose={() => setReceipt(false)} />}
       {(onEdit || onDelete) && (
         <div className="flex shrink-0 gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           {onEdit && <button className="icon-btn h-8 w-8" onClick={onEdit} aria-label="Düzenle"><Pencil className="h-3.5 w-3.5" /></button>}
@@ -61,7 +69,8 @@ export function TransactionList({ items, compact, empty }: { items: Transaction[
       <TransactionFormModal open={!!editing} type={editing?.type ?? 'expense'} editing={editing} onClose={() => setEditing(null)} />
       <ConfirmDialog open={!!deleting} title="İşlemi sil" onClose={() => setDeleting(null)}
         message={<>“{deleting?.title}” kaydını silmek istediğine emin misin? Bu işlem geri alınamaz.
-          {deleting?.is_recurring && ' Bu tekrarlayan bir kayıt; gelecek aylarda yeniden oluşturulmayacak.'}</>}
+          {deleting?.is_recurring && ' Bu tekrarlayan bir kayıt; gelecek aylarda yeniden oluşturulmayacak.'}
+          {deleting?.installment_id && ' Bu bir taksit; silersen bu taksit yeniden eklenmez. Planın tamamı için Kartlarım sayfasına bakabilirsin.'}</>}
         onConfirm={() => deleteTransactions([deleting!.id])} />
     </>
   );
